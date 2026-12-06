@@ -1,0 +1,71 @@
+/* =====================================================
+   PROJECTS
+   Project card frame, link buttons, and pagination dots.
+   ===================================================== */
+
+.project-frame {
+  isolation: isolate;
+  box-shadow: 0 24px 80px rgb(15 17 18 / 0.06);
+}
+
+.project-frame::before {
+  position: absolute;
+  z-index: -1;
+  width: 18rem;
+  height: 18rem;
+  top: -10rem;
+  right: -8rem;
+  border-radius: 9999px;
+  background: color-mix(in srgb, #00a86b 14%, transparent);
+  filter: blur(50px);
+  content: "";
+  pointer-events: none;
+  transition: transform 500ms ease;
+}
+
+.project-frame:hover::before,
+.project-frame:focus-within::before {
+  transform: translate(-1.5rem, 1.5rem) scale(1.12);
+}
+
+.project-frame:focus-visible {
+  outline: 2px solid #00a86b;
+  outline-offset: 4px;
+}
+
+.project-link {
+  position: relative;
+  overflow: hidden;
+}
+
+.project-link::before {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, #00a86b 10%, transparent);
+  content: "";
+  transform: translateX(-101%);
+  transition: transform 250ms ease;
+}
+
+.project-link:hover::before,
+.project-link:focus-visible::before {
+  transform: translateX(0);
+}
+
+.project-link > span {
+  position: relative;
+}
+
+.project-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1px solid #8e9396;
+  border-radius: 9999px;
+  transition: width 250ms ease, border-color 250ms ease, background-color 250ms ease;
+}
+
+.project-dot[aria-current="true"] {
+  width: 2rem;
+  border-color: #00a86b;
+  background-color: #00a86b;
+}

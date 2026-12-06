@@ -1,0 +1,142 @@
+/* =====================================================
+   DARK-MODE TRANSITION
+   The blackout overlay + Byte's torch animation when switching to dark mode.
+   ===================================================== */
+
+/* Byte's cinematic torch transition into dark mode */
+#transition-overlay {
+  --torch-x: 50vw;
+  --torch-y: 52vh;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 220ms ease, visibility 0s linear 220ms;
+}
+
+#transition-overlay.is-active {
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 220ms ease;
+}
+
+.theme-reveal-hole {
+  position: absolute;
+  z-index: 1;
+  left: var(--torch-x);
+  top: var(--torch-y);
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: 0 0 0 200vmax #020303;
+  transform: translate(-50%, -50%);
+  will-change: width, height;
+}
+
+#transition-overlay.is-revealing .theme-reveal-hole {
+  width: 300vmax;
+  height: 300vmax;
+  transition: width 1400ms cubic-bezier(.72, 0, .2, 1),
+              height 1400ms cubic-bezier(.72, 0, .2, 1);
+}
+
+#mascot.is-theme-guide {
+  z-index: 102;
+  color: #f4f4f0;
+  pointer-events: none;
+  transition: left 600ms cubic-bezier(.16, 1, .3, 1),
+              top 600ms cubic-bezier(.16, 1, .3, 1),
+              transform 180ms ease;
+}
+
+#mascot.is-theme-guide .mascot-robot {
+  filter: drop-shadow(0 .4rem .25rem rgb(0 0 0 / .5));
+}
+
+#mascot.is-theme-guide.is-walking .mascot-robot {
+  animation: theme-byte-walk 380ms ease-in-out infinite alternate;
+}
+
+.theme-torch {
+  position: absolute;
+  z-index: 3;
+  left: 3.85rem;
+  top: .55rem;
+  width: 1.4rem;
+  height: 3.8rem;
+  opacity: 0;
+  transform: rotate(18deg) translateY(.5rem);
+  transform-origin: 50% 85%;
+  transition: opacity 140ms ease, transform 260ms cubic-bezier(.2, .8, .2, 1);
+}
+
+#mascot.has-theme-torch .theme-torch {
+  opacity: 1;
+  transform: rotate(8deg) translateY(0);
+}
+
+.theme-torch-handle,
+.theme-torch-head,
+.theme-torch-flame {
+  position: absolute;
+  display: block;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.theme-torch-handle {
+  bottom: 0;
+  width: .42rem;
+  height: 2.25rem;
+  border: 1px solid #737b7b;
+  background: repeating-linear-gradient(-35deg, #222728 0 .22rem, #4a5252 .22rem .32rem);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06);
+}
+
+.theme-torch-head {
+  bottom: 2rem;
+  width: 1.1rem;
+  height: .7rem;
+  border: 1px solid #7d8585;
+  background: #252a2b;
+  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+}
+
+.theme-torch-flame {
+  bottom: 2.56rem;
+  width: .75rem;
+  height: 1.25rem;
+  border-radius: 55% 45% 58% 42% / 68% 62% 38% 32%;
+  background: radial-gradient(circle at 50% 72%, #fffbd1 0 16%, #ffd34d 30%, #ff8a1f 58%, #ff4d00 78%);
+  box-shadow: 0 0 .65rem .24rem rgb(255 160 35 / .8),
+              0 0 2.3rem 1.2rem rgb(255 184 68 / .32),
+              0 0 5rem 2.4rem rgb(255 207 112 / .12);
+  opacity: 0;
+  transform: translateX(-50%) scale(.2);
+}
+
+#mascot.has-theme-torch .theme-torch-flame {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+  animation: torch-flicker 170ms ease-in-out infinite alternate;
+}
+
+#mascot.is-theme-guide.has-theme-torch .mascot-arm-right {
+  animation: none;
+  transform: rotate(-58deg) translate(.12rem, -.18rem);
+}
+
+@keyframes torch-flicker {
+  from { transform: translateX(-50%) scale(.94) rotate(-2deg); filter: brightness(.95); }
+  to { transform: translateX(-50%) scale(1.08) rotate(2deg); filter: brightness(1.12); }
+}
+
+@keyframes theme-byte-walk {
+  from { transform: translateY(0) rotate(-1deg); }
+  to { transform: translateY(-.28rem) rotate(1deg); }
+}

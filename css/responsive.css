@@ -1,0 +1,38 @@
+/* =====================================================
+   RESPONSIVE + REDUCED MOTION
+   Small-screen tweaks and prefers-reduced-motion overrides. Keep this file LAST.
+   ===================================================== */
+
+@media (max-width: 640px) {
+  .lightbox-shell { padding: 3.5rem 1rem 4.5rem; }
+  .lightbox-arrow { top: auto; bottom: 0.75rem; transform: none; }
+  .lightbox-arrow-prev { left: calc(50% - 3.2rem); }
+  .lightbox-arrow-next { right: calc(50% - 3.2rem); }
+}
+
+@media (max-width: 374px) {
+  .hero-name-roll {
+    font-size: clamp(2.8rem, 15.5vw, 3.25rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  #mascot {
+    left: 1.25rem !important;
+    top: auto !important;
+    bottom: 0.85rem !important;
+  }
+}

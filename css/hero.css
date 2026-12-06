@@ -1,0 +1,70 @@
+/* =====================================================
+   HERO
+   The rolling name animation in the hero section.
+   ===================================================== */
+
+/* Hero name text roll animation */
+.hero-name-roll {
+  overflow-wrap: normal;
+  font-size: clamp(3.25rem, 15.8vw, 9.5rem);
+}
+
+.hero-text-roll {
+  position: relative;
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow: hidden;
+  line-height: 0.75;
+}
+
+.hero-text-line {
+  display: block;
+  white-space: nowrap;
+}
+
+.hero-text-line.second {
+  position: absolute;
+  inset: 0;
+}
+
+.hero-text-roll span {
+  display: inline-block;
+  transition: transform 0.35s ease-in-out;
+}
+
+.hero-name-roll > .hero-text-roll:first-child span:nth-child(1),
+.hero-name-roll > .hero-text-roll:first-child span:nth-child(8) { transition-delay: 0.1225s; }
+.hero-name-roll > .hero-text-roll:first-child span:nth-child(2),
+.hero-name-roll > .hero-text-roll:first-child span:nth-child(7) { transition-delay: 0.0875s; }
+.hero-name-roll > .hero-text-roll:first-child span:nth-child(3),
+.hero-name-roll > .hero-text-roll:first-child span:nth-child(6) { transition-delay: 0.0525s; }
+.hero-name-roll > .hero-text-roll:first-child span:nth-child(4),
+.hero-name-roll > .hero-text-roll:first-child span:nth-child(5) { transition-delay: 0.0175s; }
+
+.hero-name-roll > .hero-text-roll:nth-child(2) span:nth-child(1),
+.hero-name-roll > .hero-text-roll:nth-child(2) span:nth-child(7) { transition-delay: 0.105s; }
+.hero-name-roll > .hero-text-roll:nth-child(2) span:nth-child(2),
+.hero-name-roll > .hero-text-roll:nth-child(2) span:nth-child(6) { transition-delay: 0.07s; }
+.hero-name-roll > .hero-text-roll:nth-child(2) span:nth-child(3),
+.hero-name-roll > .hero-text-roll:nth-child(2) span:nth-child(5) { transition-delay: 0.035s; }
+
+.hero-text-line.first span {
+  transform: translateY(0);
+}
+
+.hero-text-line.second span {
+  transform: translateY(100%);
+}
+
+.hero-text-roll:hover .hero-text-line.first span,
+.hero-text-roll:focus-within .hero-text-line.first span,
+.hero-name-roll.is-mascot-triggered .hero-text-line.first span {
+  transform: translateY(-100%);
+}
+
+.hero-text-roll:hover .hero-text-line.second span,
+.hero-text-roll:focus-within .hero-text-line.second span,
+.hero-name-roll.is-mascot-triggered .hero-text-line.second span {
+  transform: translateY(0);
+}
