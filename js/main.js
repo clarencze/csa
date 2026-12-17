@@ -104,8 +104,8 @@ const projects = [
       ["Model accuracy", "97.0% (int8, validation)"],
     ],
     images: [
-      { src: "img/resisorter.webp", label: "Hardware build" },
-      { src: "img/resisorter-model.png", label: "Model results in Edge Impulse" },
+      { src: "assets/img/resisorter.webp", label: "Hardware build" },
+      { src: "assets/img/resisorter-model.png", label: "Model results in Edge Impulse" },
     ],
   },
   {
@@ -122,8 +122,8 @@ const projects = [
       ["Context", "Internship, Dakila Soft"],
     ],
     images: [
-      { src: "img/iot-dashboard.png", label: "Dashboard" },
-      { src: "img/iot-login.webp", label: "Sign-in page" },
+      { src: "assets/img/iot-dashboard.png", label: "Dashboard" },
+      { src: "assets/img/iot-login.webp", label: "Sign-in page" },
     ],
   },
   {
@@ -141,9 +141,9 @@ const projects = [
     ],
     live: "https://jewelry-finds.vercel.app/",
     images: [
-      { src: "img/jewelry-home.webp", label: "Home page" },
-      { src: "img/jewelry-about.png", label: "About section" },
-      { src: "img/jewelry-seller.png", label: "Seller control center" },
+      { src: "assets/img/jewelry-home.webp", label: "Home page" },
+      { src: "assets/img/jewelry-about.png", label: "About section" },
+      { src: "assets/img/jewelry-seller.png", label: "Seller control center" },
     ],
   },
   {
@@ -160,10 +160,10 @@ const projects = [
       ["Interface", "Interactive GUI"],
     ],
     images: [
-      { src: "img/dsp.png", label: "Main workspace" },
-      { src: "img/dsp-2.png", label: "Signal view" },
-      { src: "img/dsp-3.png", label: "Filter analysis" },
-      { src: "img/dsp-4.png", label: "Frequency domain" },
+      { src: "assets/img/dsp.png", label: "Main workspace" },
+      { src: "assets/img/dsp-2.png", label: "Signal view" },
+      { src: "assets/img/dsp-3.png", label: "Filter analysis" },
+      { src: "assets/img/dsp-4.png", label: "Frequency domain" },
     ],
   },
 ];
@@ -912,7 +912,7 @@ const commands = [
   { group: "Links", kind: "link", label: "GitHub", hint: "github.com/clarencze", run: () => openUrl("https://github.com/clarencze") },
   { group: "Links", kind: "link", label: "LinkedIn", hint: "linkedin.com", run: () => openUrl("https://www.linkedin.com/in/clarence-aquino-3b7141417/") },
   { group: "Links", kind: "link", label: "Send an email", hint: "mail", run: () => mailLink?.click() },
-  { group: "Links", kind: "link", label: "Résumé (PDF)", hint: "pdf", run: () => openUrl("Clarence_Aquino_Resume%20(1)%20-%20Copy.pdf") },
+  { group: "Links", kind: "link", label: "Résumé (PDF)", hint: "pdf", run: () => openUrl("assets/Clarence_Aquino_Resume.pdf") },
   { group: "Actions", kind: "action", label: "Toggle light / dark theme", hint: "theme", run: () => toggleTheme() },
 ];
 
