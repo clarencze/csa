@@ -1,1045 +1,1026 @@
- /* ----------------------------------------------------
-       CAROUSEL PROJECT DATA MATRIX & CAROUSEL MECHANICS
-       ---------------------------------------------------- */
-    const projects = [
-      {
-        index: "01 / 04",
-        title: "Digital Signal Processing Simulator",
-        desc: "A real-time signal processing and visualization tool simulating analog and digital systems. Implements oscilloscope-style wave rendering with digital filter analysis (Butterworth, Chebyshev), Fourier Transform techniques (DFT/FFT), windowing functions, Z-transform concepts, and audio/image signal processing workflows for frequency-domain exploration.",
-        lang: ["Python", "PyQt6", "NumPy"],
-        interface: "Interactive GUI",
-        devices: "Desktop Application",
-        images: [
-          {
-            src: "img/dsp.png",
-            label: "DSP",
-          },
-          {
-            src: "img/dsp-2.png",
-            label: "DSP",
-          },
-          {
-            src: "img/dsp-3.png",
-            label: "DSP",
-          },
-                    {
-            src: "img/dsp-4.png",
-            label: "DSP",
-          }
-        ]
-      },
-      {
-        index: "02 / 04",
-        title: "ESP32-CAM Remote Health Monitor",
-        desc: "An embedded IoT system capable of real-time video transmission and environmental monitoring, integrating thermal readings, power consumption metrics, and network transmission performance tracking. Implements computer vision-based person detection using YOLO, triggering system initialization and data streaming upon detection events.",
-        lang: ["C++", "Python", "YoloV8"],
-        interface: "Interactive Touch Display",
-        devices: "ESP32-CAM",
-        images: [
-          {
-            src: "img/espcam.JPG",
-            label: "ESP Health",
-          },
-          {
-            src: "img/esp-2.png",
-            label: "ESP Health",
-          }
-        ]
-      },
-      {
-        index: "03 / 04",
-        title: "OS Scheduler & Memory Visualizer",
-        desc: "Developed an interactive Operating System simulator that demonstrates CPU scheduling and page replacement algorithms through real-time visualizations. Supports FCFS, SJF, Priority, Round Robin, FIFO, LRU, and Optimal algorithms, enabling users to analyze execution flow, waiting times, turnaround times, and memory management behavior.",
-        lang: ["HTML", "CSS", "JavaScript"],
-        interface: "Interactive Algorithm Visualizer",
-        devices: "Web Application",
-        github: "https://github.com/clarencze/OS-VISUALIZER",
-        live: "https://osvisualizer.onrender.com/",
-        images: [
-          {
-            src: "img/osv.png",
-            label: "OS Simulator",
-          }
-        ]
-      },
-            {
-        index: "04 / 04",
-        title: "Numerical Methods Engine",
-        desc: "A computational tool for solving and analyzing systems of linear equations and numerical methods. Implements Cramer’s Rule, Gaussian Elimination, Gauss-Jordan Elimination, and LU Decomposition, with step-by-step solutions and result validation for educational and problem-solving purposes.",
-        lang: ["HTML", "CSS", "JavaScript"],
-        interface: "Interactive Problem Solver",
-        devices: "Web Application",
-        github: "https://github.com/Jviscoding/Numerical-Method",
-        live: "https://numerical-method.pages.dev/",
-        images: [
-          {
-            src: "img/num.png",
-            label: "Numerical Methods",
-          }
-        ]
-      }
-    ];
+/* =========================================================
+   SHARED
+   ========================================================= */
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const htmlEl = document.documentElement;
+const pad = (n) => String(n).padStart(2, "0");
 
-    let currentProjectIndex = 0;
-    let currentImageIndex = 0;
-    let projectRenderTimer;
-    let touchStartX = 0;
-    let projectWasSwiped = false;
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
 
-    const projIndexEl = document.getElementById("proj-index");
-    const projTitleEl = document.getElementById("proj-title");
-    const projDescEl = document.getElementById("proj-desc");
-    const projLangEl = document.getElementById("proj-lang");
-    const projInterfaceEl = document.getElementById("proj-interface");
-    const projDevicesEl = document.getElementById("proj-devices");
-    const projGithubEl = document.getElementById("proj-github");
-    const projLiveEl = document.getElementById("proj-live");
+/* =========================================================
+   BOOT SCREEN
+   Counts 0 to 100 while the page loads (at least ~1.6s, at most 4s),
+   lifts away like a curtain, then the hero name rises into place.
+   ========================================================= */
+const bootDone = (function runBoot() {
+  const boot = document.getElementById("boot");
+  if (!boot || !htmlEl.classList.contains("booting")) {
+    boot?.remove();
+    return Promise.resolve();
+  }
 
-    const galleryImgEl = document.getElementById("gallery-img");
-    const galleryFallbackEl = document.getElementById("gallery-fallback");
-    const galleryCaptionEl = document.getElementById("gallery-caption");
-    const galleryCounterEl = document.getElementById("gallery-counter");
-    const galleryLoadingEl = document.getElementById("gallery-loading");
-    const galleryFallbackTextEl = document.getElementById("gallery-fallback-text");
-    const galleryRetryEl = document.getElementById("gallery-retry");
-    const mediaViewportEl = document.getElementById("media-viewport");
-    const lightboxEl = document.getElementById("project-lightbox");
-    const lightboxImageEl = document.getElementById("lightbox-image");
-    const lightboxCaptionEl = document.getElementById("lightbox-caption");
-    const projectFrameEl = document.querySelector(".project-frame");
-    const projectPaginationEl = document.getElementById("project-pagination");
-    const carouselSlideEl = document.getElementById("carousel-slide-content");
+  const countEl = document.getElementById("boot-count");
+  const bar = document.getElementById("boot-progress");
+  const minimum = reducedMotion.matches ? 300 : 1600;
+  const start = performance.now();
+  let loaded = document.readyState === "complete";
+  window.addEventListener("load", () => { loaded = true; }, { once: true });
 
-    function handleImageFallback() {
-      galleryImgEl.classList.add("hidden");
-      galleryLoadingEl.classList.add("is-loaded");
-      galleryFallbackEl.classList.remove("hidden");
-      galleryFallbackEl.classList.add("flex");
-      galleryFallbackTextEl.textContent = `${projects[currentProjectIndex].title} screenshot could not be loaded.`;
+  // Reveal the counter once the display font has loaded (or after 900ms regardless).
+  const showCount = () => boot.classList.add("fonts-ready");
+  if (document.fonts?.load) document.fonts.load('700 1em "Space Grotesk"').then(showCount, showCount);
+  setTimeout(showCount, 900);
+
+  // Stagger index for each letter of the name.
+  document.querySelectorAll(".hero-text-line.first span").forEach((span, i) => span.style.setProperty("--i", i));
+
+  return new Promise((resolve) => {
+    let finished = false;
+    let lastShown = -1;
+
+    function render(progress) {
+      const value = Math.round(progress * 100);
+      if (value === lastShown) return;
+      lastShown = value;
+      countEl.textContent = value;
+      bar.style.transform = `scaleX(${progress.toFixed(3)})`;
+      if (value % 10 === 0) boot.setAttribute("aria-valuenow", String(value));
     }
 
-    galleryImgEl.addEventListener("error", handleImageFallback);
-    galleryImgEl.addEventListener("load", () => {
-      galleryLoadingEl.classList.add("is-loaded");
-      galleryImgEl.style.opacity = 1;
-    });
-
-    galleryRetryEl.addEventListener("click", (event) => {
-      event.stopPropagation();
-      const activeImg = projects[currentProjectIndex].images[currentImageIndex];
-      galleryFallbackEl.classList.add("hidden");
-      galleryFallbackEl.classList.remove("flex");
-      galleryLoadingEl.classList.remove("is-loaded");
-      galleryImgEl.classList.remove("hidden");
-      galleryImgEl.src = `${activeImg.src}?retry=${Date.now()}`;
-    });
-
-    projects.forEach((project, index) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "project-dot";
-      button.setAttribute("aria-label", `Show project ${index + 1}: ${project.title}`);
-      button.dataset.byteProjectIndex = String(index);
-      button.addEventListener("click", () => goToProject(index));
-      projectPaginationEl.append(button);
-    });
-
-    function updateProjectPagination() {
-      projectPaginationEl.querySelectorAll(".project-dot").forEach((dot, index) => {
-        dot.setAttribute("aria-current", index === currentProjectIndex ? "true" : "false");
-      });
-    }
-
-    function goToProject(index) {
-      currentProjectIndex = (index + projects.length) % projects.length;
-      renderActiveProject();
-    }
-
-    function renderActiveProject() {
-      const proj = projects[currentProjectIndex];
-      
-      // Perform transient transition fadeout on the entire viewport content
-      clearTimeout(projectRenderTimer);
-      carouselSlideEl.style.opacity = 0;
-      carouselSlideEl.style.transform = "translateY(8px) scale(0.995)";
-      carouselSlideEl.style.transition = "opacity 0.2s ease, transform 0.2s ease";
-      updateProjectPagination();
-      
-      projectRenderTimer = setTimeout(() => {
-        // Render Details
-        projIndexEl.textContent = proj.index;
-        projTitleEl.textContent = proj.title;
-        projDescEl.textContent = proj.desc;
-        projLangEl.replaceChildren();
-        const languages = Array.isArray(proj.lang) ? proj.lang : [proj.lang];
-        languages.forEach((language) => {
-          const badge = document.createElement("span");
-          badge.className = "px-3 py-1 rounded-full border border-neutral-300 dark:border-neutral-700 text-xs sm:text-sm";
-          badge.textContent = language;
-          badge.dataset.byteTech = language;
-          projLangEl.append(badge);
-        });
-        projInterfaceEl.textContent = proj.interface;
-        projDevicesEl.textContent = proj.devices;
-
-        // Render Code Repository Links Dynamically
-        if (proj.github) {
-          projGithubEl.href = proj.github;
-          projGithubEl.style.display = "inline-flex";
-        } else {
-          projGithubEl.style.display = "none";
-        }
-
-        if (proj.live) {
-          projLiveEl.href = proj.live;
-          projLiveEl.style.display = "inline-flex";
-        } else {
-          projLiveEl.style.display = "none";
-        }
-
-        // Reset Image Slideshow state to initial position
-        currentImageIndex = 0;
-        renderActiveGalleryImage();
-        
-        carouselSlideEl.style.opacity = 1;
-        carouselSlideEl.style.transform = "translateY(0) scale(1)";
-      }, 200);
-    }
-
-    function renderActiveGalleryImage() {
-      const proj = projects[currentProjectIndex];
-      const activeImg = proj.images[currentImageIndex];
-
-      // Fade-out active image container layer
-      galleryImgEl.style.opacity = 0;
-      galleryLoadingEl.classList.remove("is-loaded");
-
+    function finish() {
+      if (finished) return;
+      finished = true;
+      render(1);
+      try { sessionStorage.setItem("booted", "1"); } catch (e) { /* private mode */ }
       setTimeout(() => {
-        // Try displaying active image asset
-        galleryImgEl.classList.remove("hidden");
-        galleryFallbackEl.classList.add("hidden");
-        galleryFallbackEl.classList.remove("flex");
-        galleryImgEl.src = activeImg.src;
-        galleryImgEl.alt = `${proj.title}: ${activeImg.label}`;
-        if (galleryImgEl.complete && galleryImgEl.naturalWidth > 0) {
-          galleryLoadingEl.classList.add("is-loaded");
-          galleryImgEl.style.opacity = 1;
-        }
-
-        // Set metadata and tracking metrics
-        galleryCaptionEl.textContent = activeImg.label;
-        galleryCounterEl.textContent = `${(currentImageIndex + 1).toString().padStart(2, '0')} / ${proj.images.length.toString().padStart(2, '0')}`;
-      }, 100);
+        if (!reducedMotion.matches) htmlEl.classList.add("intro");
+        boot.classList.add("is-done");
+        htmlEl.classList.remove("booting");
+        resolve();
+        setTimeout(() => boot.remove(), 1100);
+        setTimeout(() => htmlEl.classList.remove("intro"), 2200);
+      }, reducedMotion.matches ? 0 : 280);
     }
 
-    function updateLightbox() {
-      const project = projects[currentProjectIndex];
-      const image = project.images[currentImageIndex];
-      lightboxImageEl.src = image.src;
-      lightboxImageEl.alt = `${project.title}: ${image.label}`;
-      lightboxCaptionEl.textContent = `${project.title} — ${image.label} — ${currentImageIndex + 1} / ${project.images.length}`;
+    function tick(now) {
+      if (finished) return;
+      const t = Math.min(1, (now - start) / minimum);
+      const eased = 1 - Math.pow(1 - t, 2.4);
+      const progress = loaded ? eased : Math.min(eased, 0.9);
+      render(progress);
+      if (progress >= 1) finish();
+      else requestAnimationFrame(tick);
     }
 
-    function openLightbox() {
-      if (projectWasSwiped) {
-        projectWasSwiped = false;
-        return;
-      }
-      if (galleryImgEl.classList.contains("hidden")) return;
-      updateLightbox();
-      lightboxEl.showModal();
-      document.body.classList.add("overflow-hidden");
-      document.getElementById("lightbox-close").focus();
-    }
+    requestAnimationFrame(tick);
+    setTimeout(finish, 4000); // safety net for slow networks
+  });
+})();
 
-    function closeLightbox() {
-      lightboxEl.close();
-      document.body.classList.remove("overflow-hidden");
-      mediaViewportEl.focus({ preventScroll: true });
-    }
+// The palette's "Send an email" command reuses the contact section's mailto link.
+const mailLink = document.querySelector('#contact a[href^="mailto:"]');
 
-    function changeLightboxImage(direction) {
-      const project = projects[currentProjectIndex];
-      currentImageIndex = (currentImageIndex + direction + project.images.length) % project.images.length;
-      renderActiveGalleryImage();
-      updateLightbox();
-    }
+/* =========================================================
+   PROJECT DATA
+   ========================================================= */
+const projects = [
+  {
+    slug: "resisorter",
+    tagline: "ESP32-CAM sorter with an on-device ML model",
+    short: "ResiSorter",
+    title: "ResiSorter: AI-Integrated Resistor Sorter",
+    desc: "A team-built sorter that uses an ESP32-CAM to identify resistors by value and condition and sort them into bins. As the machine learning developer, I collected and prepared the image datasets and trained the identification model with PyTorch, TensorFlow and Edge Impulse.",
+    lang: ["Python", "TensorFlow", "PyTorch", "Edge Impulse"],
+    meta: [
+      ["Role", "Machine Learning Developer"],
+      ["Date", "Nov 2026"],
+      ["Platform", "ESP32-CAM"],
+      ["Model accuracy", "97.0% (int8, validation)"],
+    ],
+    images: [
+      { src: "img/resisorter.webp", label: "Hardware build" },
+      { src: "img/resisorter-model.png", label: "Model results in Edge Impulse" },
+    ],
+  },
+  {
+    slug: "iot-platform",
+    tagline: "IoT platform for devices, automation rules and commands",
+    short: "DakilaIoT",
+    title: "DakilaIoT Control Center",
+    desc: "An IoT platform for registering devices, tracking certificates, setting automation rules and sending commands. Built during my internship with a Django backend and a Vue.js and Tailwind CSS frontend. I implemented the REST APIs between the two, and the team used Docker for consistent development environments and Git for version control.",
+    lang: ["Python", "Django", "Vue.js", "Tailwind CSS", "PostgreSQL", "Docker"],
+    meta: [
+      ["Role", "Full-Stack Developer"],
+      ["Date", "Aug 2026"],
+      ["Platform", "Web application"],
+      ["Context", "Internship, Dakila Soft"],
+    ],
+    images: [
+      { src: "img/iot-dashboard.png", label: "Dashboard" },
+      { src: "img/iot-login.webp", label: "Sign-in page" },
+    ],
+  },
+  {
+    slug: "jewelry-finds",
+    tagline: "Luxury jewelry marketplace, live on Vercel",
+    short: "Jewelry Finds",
+    title: "Jewelry Finds by CSA",
+    desc: "A buy-and-sell marketplace for luxury jewelry, watches and accessories in the Philippines. The Django REST API and PostgreSQL backend feeds a React and Tailwind CSS frontend with a product grid, search, filters and detailed product pages, plus a seller control center for managing listings. Deployed live on Vercel.",
+    lang: ["React", "Django", "PostgreSQL", "Tailwind CSS"],
+    meta: [
+      ["Role", "Full-Stack Developer"],
+      ["Date", "Jul 2026"],
+      ["Platform", "Web application"],
+      ["Hosting", "Vercel"],
+    ],
+    live: "https://jewelry-finds.vercel.app/",
+    images: [
+      { src: "img/jewelry-home.webp", label: "Home page" },
+      { src: "img/jewelry-about.png", label: "About section" },
+      { src: "img/jewelry-seller.png", label: "Seller control center" },
+    ],
+  },
+  {
+    slug: "dsp-simulator",
+    tagline: "Real-time signal simulator for the desktop",
+    short: "DSP App",
+    title: "Digital Signal Processing Application",
+    desc: "A desktop app that simulates analog and digital signals in real time and draws them oscilloscope-style, covering Butterworth and Chebyshev filter analysis, DFT/FFT, windowing functions, Z-transform concepts, and audio and image processing in the frequency domain. As the backend developer, I built the data processing and analysis backend and maintained the frontend so the two worked together reliably.",
+    lang: ["Python", "Java", "PyQt6", "NumPy"],
+    meta: [
+      ["Role", "Backend Developer"],
+      ["Date", "May 2026"],
+      ["Platform", "Desktop application"],
+      ["Interface", "Interactive GUI"],
+    ],
+    images: [
+      { src: "img/dsp.png", label: "Main workspace" },
+      { src: "img/dsp-2.png", label: "Signal view" },
+      { src: "img/dsp-3.png", label: "Filter analysis" },
+      { src: "img/dsp-4.png", label: "Frequency domain" },
+    ],
+  },
+];
 
-    mediaViewportEl.tabIndex = 0;
-    mediaViewportEl.addEventListener("click", openLightbox);
-    mediaViewportEl.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        openLightbox();
-      }
+/* =========================================================
+   PROJECT GRID
+   ========================================================= */
+const projectListEl = document.getElementById("project-grid");
+const canHoverPreview = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+function externalLink(className, text, href) {
+  const a = el("a", className, text);
+  a.href = href;
+  a.target = "_blank";
+  a.rel = "noopener noreferrer";
+  return a;
+}
+
+// Floating screenshot that follows the pointer over a row (mouse only).
+const previewEl = el("div", "project-preview");
+previewEl.setAttribute("aria-hidden", "true");
+const previewImg = el("img");
+previewImg.alt = "";
+previewEl.append(previewImg);
+document.body.append(previewEl);
+
+function movePreview(event) {
+  previewEl.style.transform = `translate3d(${event.clientX + 28}px, ${event.clientY - 90}px, 0)`;
+}
+
+function metaValue(project, label) {
+  return project.meta.find(([key]) => key === label)?.[1];
+}
+
+const projectRows = projects.map((project, index) => {
+  const row = el("article", "project-row");
+  row.id = `project-${project.slug}`;
+  const panelId = `project-panel-${project.slug}`;
+
+  // Collapsed row: number, title + one-line summary, date, toggle
+  const head = el("button", "project-row-head");
+  head.type = "button";
+  head.setAttribute("aria-expanded", "false");
+  head.setAttribute("aria-controls", panelId);
+  const titleWrap = el("span", "row-title");
+  titleWrap.append(el("span", "row-name", project.title), el("span", "row-tagline", project.tagline));
+  const toggle = el("span", "row-toggle");
+  toggle.setAttribute("aria-hidden", "true");
+  head.append(
+    el("span", "row-index", pad(index + 1)),
+    titleWrap,
+    el("span", "row-meta", metaValue(project, "Date") || metaValue(project, "Platform") || ""),
+    toggle
+  );
+
+  // Expanded panel: description, details, tech, links and a screenshot
+  const panel = el("div", "project-panel");
+  panel.id = panelId;
+  panel.setAttribute("role", "region");
+  panel.setAttribute("aria-label", project.title);
+  panel.inert = true;
+  const inner = el("div", "project-panel-inner");
+  const grid = el("div", "project-panel-grid");
+
+  const info = el("div", "panel-info");
+  const meta = el("dl", "panel-meta");
+  project.meta.forEach(([label, value]) => {
+    const item = el("div");
+    item.append(el("dt", "", label), el("dd", "", value));
+    meta.append(item);
+  });
+  const links = el("div", "panel-links");
+  if (project.live) links.append(externalLink("btn btn-primary btn-sm", "Live demo ↗", project.live));
+  if (project.github) links.append(externalLink("btn btn-sm", "Source ↗", project.github));
+  info.append(
+    el("p", "panel-desc", project.desc),
+    meta,
+    el("p", "panel-tags", project.lang.join("  ·  "))
+  );
+  if (links.children.length) info.append(links);
+
+  const count = project.images.length;
+  const shot = el("button", "panel-shot");
+  shot.type = "button";
+  shot.setAttribute("aria-label", `Open ${count} screenshot${count > 1 ? "s" : ""} of ${project.title}`);
+  const img = el("img");
+  img.src = project.images[0].src;
+  img.alt = `${project.title}: ${project.images[0].label}`;
+  img.loading = "lazy";
+  img.decoding = "async";
+  img.addEventListener("error", () => shot.classList.add("is-broken"));
+  shot.append(img, el("span", "panel-shot-count", `⧉ ${count} ${count > 1 ? "screens" : "screen"}`));
+  shot.addEventListener("click", () => {
+    if (!shot.classList.contains("is-broken")) openLightbox(index, 0);
+  });
+
+  // Previous / next navigation between projects
+  const nav = el("div", "panel-nav");
+  const prev = el("button", "panel-nav-btn", "← Previous");
+  prev.type = "button";
+  const counter = el("span", "panel-nav-count", `${pad(index + 1)} / ${pad(projects.length)}`);
+  const next = el("button", "panel-nav-btn", "Next project →");
+  next.type = "button";
+  prev.addEventListener("click", () => goToProject(index - 1, -1));
+  next.addEventListener("click", () => goToProject(index + 1, 1));
+  nav.append(prev, counter, next);
+
+  grid.append(info, shot);
+  inner.append(grid, nav);
+  panel.append(inner);
+  row.append(head, panel);
+  projectListEl.append(row);
+
+  head.addEventListener("click", () => {
+    if (row.classList.contains("is-open")) {
+      setRowOpen(row, false);
+      return;
+    }
+    const current = projectRows.findIndex((r) => r.classList.contains("is-open"));
+    switchTo(index, current === -1 || index > current ? 1 : -1, false);
+  });
+
+  if (canHoverPreview) {
+    head.addEventListener("pointerenter", (event) => {
+      if (row.classList.contains("is-open")) return;
+      previewImg.src = project.images[0].src;
+      movePreview(event);
+      previewEl.classList.add("is-visible");
     });
-    document.getElementById("lightbox-close").addEventListener("click", closeLightbox);
-    document.getElementById("lightbox-prev").addEventListener("click", () => changeLightboxImage(-1));
-    document.getElementById("lightbox-next").addEventListener("click", () => changeLightboxImage(1));
-    lightboxEl.addEventListener("click", (event) => {
-      if (event.target === lightboxEl) closeLightbox();
-    });
-    lightboxEl.addEventListener("cancel", () => document.body.classList.remove("overflow-hidden"));
-    lightboxEl.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowLeft") changeLightboxImage(-1);
-      if (event.key === "ArrowRight") changeLightboxImage(1);
-    });
+    head.addEventListener("pointermove", movePreview);
+    head.addEventListener("pointerleave", () => previewEl.classList.remove("is-visible"));
+  }
+  return row;
+});
 
-    // Connect Left and Right Event Triggers inside the gallery box
-    document.getElementById("gallery-prev").addEventListener("click", (e) => {
-      e.stopPropagation(); // Avoid parent transition bubbles
-      const proj = projects[currentProjectIndex];
-      currentImageIndex = (currentImageIndex - 1 + proj.images.length) % proj.images.length;
-      renderActiveGalleryImage();
-    });
+// One project open at a time. `dir` (1 forward, -1 back) sets which side content slides from.
+function setRowOpen(row, open, dir = 1) {
+  projectRows.forEach((other) => {
+    const isThis = other === row;
+    const shouldOpen = isThis && open;
+    if (shouldOpen) other.style.setProperty("--dir", dir);
+    other.classList.toggle("is-open", shouldOpen);
+    other.classList.remove("is-leaving");
+    other.querySelector(".project-row-head").setAttribute("aria-expanded", String(shouldOpen));
+    other.querySelector(".project-panel").inert = !shouldOpen;
+  });
+  if (open) previewEl.classList.remove("is-visible");
+}
 
-    document.getElementById("gallery-next").addEventListener("click", (e) => {
-      e.stopPropagation(); // Avoid parent transition bubbles
-      const proj = projects[currentProjectIndex];
-      currentImageIndex = (currentImageIndex + 1) % proj.images.length;
-      renderActiveGalleryImage();
-    });
-
-    // Parent Slide Triggers
-    document.getElementById("carousel-prev").addEventListener("click", () => {
-      goToProject(currentProjectIndex - 1);
-    });
-
-    document.getElementById("carousel-next").addEventListener("click", () => {
-      goToProject(currentProjectIndex + 1);
-    });
-
-    projectFrameEl.addEventListener("keydown", (event) => {
-      if (event.target.closest("a, button, input, textarea")) return;
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        goToProject(currentProjectIndex - 1);
-      }
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        goToProject(currentProjectIndex + 1);
-      }
-    });
-
-    projectFrameEl.addEventListener("touchstart", (event) => {
-      touchStartX = event.changedTouches[0].clientX;
-      projectWasSwiped = false;
-    }, { passive: true });
-
-    projectFrameEl.addEventListener("touchend", (event) => {
-      const distance = event.changedTouches[0].clientX - touchStartX;
-      if (Math.abs(distance) < 55) return;
-      projectWasSwiped = true;
-      setTimeout(() => { projectWasSwiped = false; }, 500);
-      goToProject(currentProjectIndex + (distance < 0 ? 1 : -1));
-    }, { passive: true });
-
-    // Run initial execution thread on startup
-    window.addEventListener("DOMContentLoaded", () => {
-      renderActiveProject();
-    });
-
-    // Handle Active State mapping during scroll
-    window.addEventListener('scroll', () => {
-      let currentSection = '';
-      const sections = document.querySelectorAll('section');
-      const scrollPos = window.scrollY + 200;
-
-      sections.forEach(section => {
-        const sectionTop = section.offsetTop;
-        const sectionHeight = section.offsetHeight;
-        if (scrollPos >= sectionTop && scrollPos < sectionTop + sectionHeight) {
-          currentSection = section.getAttribute('id');
-        }
-      });
-
-      if (currentSection) {
-        document.querySelectorAll('.nav-link').forEach(link => {
-          const href = link.getAttribute('href');
-          if (href === `#${currentSection}`) {
-            link.classList.add('text-neutral-800', 'dark:text-neutral-200');
-            link.classList.remove('text-neutral-400');
-          } else {
-            link.classList.remove('text-neutral-800', 'dark:text-neutral-200');
-            link.classList.add('text-neutral-400');
-          }
-        });
-      }
-    });
-
-
-    /* ----------------------------------------------------
-       MOBILE MENU ENGINE CONTROLLER
-       ---------------------------------------------------- */
-    const mobileMenuTrigger = document.getElementById("mobile-menu-trigger");
-    const mobileMenuClose = document.getElementById("mobile-menu-close");
-    const mobileMenu = document.getElementById("mobile-menu");
-
-    function openMobileMenu() {
-      mobileMenu.classList.remove("translate-x-full");
-      mobileMenu.setAttribute("aria-hidden", "false");
-      mobileMenu.inert = false;
-      mobileMenuTrigger.setAttribute("aria-expanded", "true");
-      document.body.classList.add("overflow-hidden");
-      mobileMenuClose.focus();
+// Slide the open project out, then open the target with its content sliding in.
+let switching = false;
+function switchTo(targetIndex, dir, scroll) {
+  if (switching) return;
+  const target = projectRows[targetIndex];
+  const current = projectRows.find((r) => r.classList.contains("is-open"));
+  const open = () => {
+    setRowOpen(target, true, dir);
+    if (scroll) {
+      // Wait for the previous panel to finish collapsing, or the target shifts mid-scroll.
+      setTimeout(() => target.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" }), reducedMotion.matches ? 0 : 480);
     }
+    switching = false;
+  };
+  switching = true;
+  if (!current || current === target || reducedMotion.matches) {
+    open();
+    return;
+  }
+  current.style.setProperty("--dir", dir);
+  current.classList.add("is-leaving");
+  setTimeout(open, 260);
+}
 
-    function closeMobileMenu({ restoreFocus = true } = {}) {
-      mobileMenu.classList.add("translate-x-full");
-      mobileMenu.setAttribute("aria-hidden", "true");
-      mobileMenu.inert = true;
-      mobileMenuTrigger.setAttribute("aria-expanded", "false");
-      document.body.classList.remove("overflow-hidden");
-      if (restoreFocus) mobileMenuTrigger.focus();
-    }
+function goToProject(index, dir) {
+  const count = projectRows.length;
+  switchTo((index + count) % count, dir, true);
+}
 
-    mobileMenuTrigger.addEventListener("click", openMobileMenu);
-    mobileMenuClose.addEventListener("click", () => closeMobileMenu());
+/* =========================================================
+   LIGHTBOX
+   ========================================================= */
+const lightboxEl = document.getElementById("project-lightbox");
+const lightboxImageEl = document.getElementById("lightbox-image");
+const lightboxCaptionEl = document.getElementById("lightbox-caption");
+const lightboxPrevEl = document.getElementById("lightbox-prev");
+const lightboxNextEl = document.getElementById("lightbox-next");
+const lightboxCloseEl = document.getElementById("lightbox-close");
+let lightboxProject = 0;
+let lightboxImage = 0;
+let lightboxReturnFocus = null;
+let lightboxBusy = false;
+let lightboxQueued = null; // a click made mid-animation plays right after
 
-    document.querySelectorAll(".mobile-nav-link").forEach((link) => {
-      link.addEventListener("click", () => closeMobileMenu({ restoreFocus: false }));
+// Dots under the caption: one per screenshot, clickable.
+const lightboxDotsEl = el("div", "lightbox-dots");
+lightboxCaptionEl.after(lightboxDotsEl);
+
+function renderDots() {
+  const count = projects[lightboxProject].images.length;
+  lightboxDotsEl.replaceChildren();
+  lightboxDotsEl.hidden = count < 2;
+  for (let i = 0; i < count; i += 1) {
+    const dot = el("button", "lightbox-dot");
+    dot.type = "button";
+    dot.setAttribute("aria-label", `Screenshot ${i + 1} of ${count}`);
+    dot.setAttribute("aria-current", i === lightboxImage ? "true" : "false");
+    dot.addEventListener("click", () => {
+      if (i !== lightboxImage) changeLightboxImage(i > lightboxImage ? 1 : -1, i);
     });
+    lightboxDotsEl.append(dot);
+  }
+}
 
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && mobileMenuTrigger.getAttribute("aria-expanded") === "true") {
-        closeMobileMenu();
-      }
-    });
+function updateLightbox() {
+  const project = projects[lightboxProject];
+  const image = project.images[lightboxImage];
+  lightboxImageEl.src = image.src;
+  lightboxImageEl.alt = `${project.title}: ${image.label}`;
+  lightboxCaptionEl.textContent = `${project.title} · ${image.label} · ${pad(lightboxImage + 1)} / ${pad(project.images.length)}`;
+  const single = project.images.length < 2;
+  lightboxPrevEl.hidden = single;
+  lightboxNextEl.hidden = single;
+  lightboxDotsEl.querySelectorAll(".lightbox-dot").forEach((dot, i) => dot.setAttribute("aria-current", String(i === lightboxImage)));
+}
 
-    /* ----------------------------------------------------
-       WANDERING PORTFOLIO MASCOT
-       ---------------------------------------------------- */
-    const mascot = document.getElementById("mascot");
-    const mascotRobot = mascot.querySelector(".mascot-robot");
-    const mascotMessage = document.getElementById("mascot-message");
-    const mascotVisibilityButton = document.getElementById("mascot-visibility");
-    const heroName = document.querySelector(".hero-name-roll");
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const mascotMessages = [
-      "Hi. I'm Byte. I supervise the bugs.",
-      "The projects are that way. Probably.",
-      "Everything works on my machine.",
-      "I run on one pixel of optimism.",
-      "You found the smallest engineer here.",
-      "Current status: pretending this is a feature.",
-    ];
-    const mascotDragMessages = [
-      "Whoa—new coordinates!",
-      "Careful, I'm not a desktop icon.",
-      "This was not in my job description.",
-      "Deploying me somewhere else?",
-      "I can walk, you know.",
-      "Okay, okay—I'm moving!",
-    ];
-    const mascotSectionMessages = {
-      hero: "Welcome! Clarence made me work the reception desk.",
-      about: "This is the human behind the code. I'm clearly the management.",
-      skills: "A suspicious number of tools. I only have two feet.",
-      projects: "These projects survived debugging. Mostly.",
-      experience: "Experience: where bugs become lessons.",
-      contact: "You made it! Say hello; I approve this message.",
-    };
-    let mascotMoveTimer;
-    let mascotTalkTimer;
-    let mascotWalkTimer;
-    let mascotDragStartX = 0;
-    let mascotDragStartY = 0;
-    let mascotDragStartLeft = 0;
-    let mascotDragStartTop = 0;
-    let mascotWasDragged = false;
-    let mascotSpokeDuringDrag = false;
-    let mascotPointerY = 0;
-    let mascotScrollFrame;
-    let mascotCollisionFrame;
-    let currentMascotSection = "hero";
-    let mascotSectionTimer;
-    let mascotThemeSequenceActive = false;
+function openLightbox(projectIndex, imageIndex) {
+  lightboxProject = projectIndex;
+  lightboxImage = imageIndex;
+  lightboxReturnFocus = document.activeElement;
+  renderDots();
+  updateLightbox();
+  lightboxEl.showModal();
+  document.body.classList.add("no-scroll");
+  lightboxCloseEl.focus();
+}
 
-    function updateMascotNameCollision() {
-      if (mascot.hidden || !heroName || !mascotRobot) {
-        heroName?.classList.remove("is-mascot-triggered");
-        return;
-      }
+// Slide the current screenshot out, swap it once the next one has loaded, slide that one in.
+async function changeLightboxImage(direction, toIndex) {
+  const count = projects[lightboxProject].images.length;
+  if (count < 2) return;
+  if (lightboxBusy) {
+    lightboxQueued = { direction, toIndex };
+    return;
+  }
+  const nextIndex = toIndex ?? (lightboxImage + direction + count) % count;
 
-      const botRect = mascotRobot.getBoundingClientRect();
-      const nameRect = heroName.getBoundingClientRect();
-      const overlapsName = botRect.left < nameRect.right
-        && botRect.right > nameRect.left
-        && botRect.top < nameRect.bottom
-        && botRect.bottom > nameRect.top;
+  if (reducedMotion.matches) {
+    lightboxImage = nextIndex;
+    updateLightbox();
+    return;
+  }
 
-      heroName.classList.toggle("is-mascot-triggered", overlapsName);
+  lightboxBusy = true;
+  const shift = 70 * direction;
+  const out = lightboxImageEl.animate(
+    [
+      { transform: "none", opacity: 1, filter: "blur(0)" },
+      { transform: `translateX(${-shift}px) scale(.96)`, opacity: 0, filter: "blur(6px)" },
+    ],
+    { duration: 220, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" }
+  );
+  lightboxCaptionEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" });
+  await out.finished;
+
+  lightboxImage = nextIndex;
+  updateLightbox();
+  try { await lightboxImageEl.decode(); } catch { /* show it anyway */ }
+
+  const enter = lightboxImageEl.animate(
+    [
+      { transform: `translateX(${shift}px) scale(.96)`, opacity: 0, filter: "blur(6px)" },
+      { transform: "none", opacity: 1, filter: "blur(0)" },
+    ],
+    { duration: 420, easing: "cubic-bezier(.2, .8, .2, 1)", fill: "backwards" }
+  );
+  out.cancel();
+  lightboxCaptionEl.getAnimations().forEach((a) => a.cancel());
+  lightboxCaptionEl.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 80, fill: "backwards" });
+  await enter.finished.catch(() => {});
+  lightboxBusy = false;
+  if (lightboxQueued && lightboxEl.open) {
+    const { direction: d, toIndex: t } = lightboxQueued;
+    lightboxQueued = null;
+    changeLightboxImage(d, t);
+  }
+}
+
+lightboxCloseEl.addEventListener("click", () => lightboxEl.close());
+lightboxPrevEl.addEventListener("click", () => changeLightboxImage(-1));
+lightboxNextEl.addEventListener("click", () => changeLightboxImage(1));
+lightboxEl.addEventListener("click", (event) => {
+  if (event.target === lightboxEl) lightboxEl.close();
+});
+lightboxEl.addEventListener("close", () => {
+  lightboxQueued = null;
+  document.body.classList.remove("no-scroll");
+  lightboxReturnFocus?.focus({ preventScroll: true });
+});
+lightboxEl.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowLeft") changeLightboxImage(-1);
+  if (event.key === "ArrowRight") changeLightboxImage(1);
+});
+
+// Swipe left / right on touch screens.
+let swipeStartX = null;
+lightboxEl.addEventListener("pointerdown", (event) => {
+  if (event.pointerType !== "mouse") swipeStartX = event.clientX;
+});
+lightboxEl.addEventListener("pointerup", (event) => {
+  if (swipeStartX === null) return;
+  const dx = event.clientX - swipeStartX;
+  swipeStartX = null;
+  if (Math.abs(dx) > 50) changeLightboxImage(dx < 0 ? 1 : -1);
+});
+
+/* =========================================================
+   CONTACT: copy the email address
+   ========================================================= */
+// Clipboard API first; fall back to a hidden textarea for older or restricted browsers.
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {
+      // fall through to the textarea method
     }
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.append(area);
+  area.select();
+  const ok = document.execCommand("copy");
+  area.remove();
+  if (!ok) throw new Error("copy failed");
+}
 
-    function watchMascotNameCollision(duration = 2800) {
-      cancelAnimationFrame(mascotCollisionFrame);
-      const stopAt = performance.now() + duration;
+function initCopyEmail() {
+  const button = document.getElementById("copy-email");
+  const label = document.getElementById("copy-email-label");
+  const status = document.getElementById("copy-status");
+  if (!button || !mailLink) return;
+  const address = mailLink.getAttribute("href").replace(/^mailto:/, "");
+  let resetTimer;
 
-      function checkCollision(now) {
-        updateMascotNameCollision();
-        if (now < stopAt) mascotCollisionFrame = requestAnimationFrame(checkCollision);
-      }
-
-      mascotCollisionFrame = requestAnimationFrame(checkCollision);
+  button.addEventListener("click", async () => {
+    try {
+      await copyText(address);
+      label.textContent = "Copied";
+      status.textContent = `${address} is on your clipboard.`;
+    } catch {
+      label.textContent = "Copy email";
+      status.textContent = `Copy failed. The address is ${address}.`;
     }
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => {
+      label.textContent = "Copy email";
+      status.textContent = "";
+    }, 2500);
+  });
+}
+initCopyEmail();
 
-    function showMascotMessage(message, duration = 2600, excited = false) {
-      mascotMessage.textContent = message;
-      mascot.classList.add("is-talking");
-      mascot.classList.toggle("is-excited", excited);
-      clearTimeout(mascotTalkTimer);
-      mascotTalkTimer = setTimeout(() => mascot.classList.remove("is-talking"), duration);
-      if (excited) setTimeout(() => mascot.classList.remove("is-excited"), 450);
+/* =========================================================
+   POINTER GLOW ON CARDS
+   ========================================================= */
+document.addEventListener("pointermove", (event) => {
+  const card = event.target.closest?.(".glow");
+  if (!card) return;
+  const rect = card.getBoundingClientRect();
+  card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+  card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+}, { passive: true });
+
+/* =========================================================
+   SCROLL REVEAL
+   ========================================================= */
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    if (!entry.isIntersecting) return;
+    entry.target.classList.add("is-visible");
+    revealObserver.unobserve(entry.target);
+  });
+}, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+
+document.querySelectorAll(".reveal").forEach((node, i) => {
+  if (node.closest(".project-list")) node.style.transitionDelay = `${(i % 3) * 70}ms`;
+  revealObserver.observe(node);
+});
+
+/* =========================================================
+   SCROLL ANIMATIONS
+   1. giant titles rise word by word   2. hero depth on scroll
+   3. lists build themselves           4. tech stack pieces fly to their slots
+   5. section labels type themselves
+   ========================================================= */
+(function initScrollFx() {
+  const heroName = document.querySelector(".hero-name-roll");
+  const heroKicker = document.querySelector(".hero-kicker");
+  const hero = document.getElementById("hero");
+
+  // 2 is scroll-linked.
+  let frame = null;
+  function onScroll() {
+    frame = null;
+    if (reducedMotion.matches || !hero) return;
+    const p = Math.min(1, window.scrollY / Math.max(1, hero.offsetHeight));
+    heroName.style.translate = `0 ${(p * 140).toFixed(1)}px`;
+    heroName.style.opacity = (1 - p * 0.75).toFixed(3);
+    heroKicker.style.translate = `0 ${(p * 70).toFixed(1)}px`;
+    heroKicker.style.opacity = (1 - p * 0.9).toFixed(3);
+  }
+  window.addEventListener("scroll", () => {
+    if (!frame) frame = requestAnimationFrame(onScroll);
+  }, { passive: true });
+  window.addEventListener("resize", onScroll);
+  onScroll();
+
+  if (reducedMotion.matches) return;
+  htmlEl.classList.add("fx");
+
+  // 1. Split each section title into masked words.
+  document.querySelectorAll(".section-title").forEach((title) => {
+    const words = title.textContent.trim().split(/\s+/);
+    title.setAttribute("aria-label", words.join(" "));
+    title.replaceChildren(...words.flatMap((word, i) => {
+      const outer = el("span", "word");
+      outer.setAttribute("aria-hidden", "true");
+      outer.style.setProperty("--w", i);
+      outer.append(el("span", "", word));
+      return i < words.length - 1 ? [outer, document.createTextNode(" ")] : [outer];
+    }));
+  });
+
+  // 5. Prepare the typed labels.
+  const labels = [...document.querySelectorAll(".section-path")].map((label) => {
+    const textNode = [...label.childNodes].reverse().find((n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim());
+    if (!textNode) return null;
+    const typed = el("span", "typed");
+    const full = textNode.textContent;
+    typed.dataset.text = full;
+    label.setAttribute("aria-label", label.textContent.trim());
+    label.replaceChild(typed, textNode);
+    label.classList.add("type-label");
+    return label;
+  }).filter(Boolean);
+
+  async function typeLabel(label) {
+    const typed = label.querySelector(".typed");
+    if (!typed || typed.dataset.done) return;
+    typed.dataset.done = "1";
+    typed.classList.add("is-typing");
+    for (const char of typed.dataset.text) {
+      typed.textContent += char;
+      await wait(32);
     }
+    await wait(500);
+    typed.classList.remove("is-typing");
+  }
 
-    function makeMascotTalk() {
-      const contextualMessage = mascotSectionMessages[currentMascotSection];
-      const message = Math.random() < 0.65 && contextualMessage
-        ? contextualMessage
-        : mascotMessages[Math.floor(Math.random() * mascotMessages.length)];
-      showMascotMessage(message, 2600, true);
-    }
+  // 4. Summon the tech stack: every tool flies in from a random point off-screen,
+  //    spinning and blurred in flight, overshoots its slot slightly and lands
+  //    with a shockwave. When the last one lands, the panel takes a small thud.
+  function summonTools(list) {
+    const tools = [...list.querySelectorAll(".stack-tool")];
+    const reach = Math.hypot(window.innerWidth, window.innerHeight);
+    list.classList.add("is-summoning"); // fly over neighbouring sections
+    let lastLanding = 0;
 
-    function makeMascotReactToDrag() {
-      const message = mascotDragMessages[Math.floor(Math.random() * mascotDragMessages.length)];
-      showMascotMessage(message, 2200);
-    }
+    tools.forEach((tool) => {
+      const row = tool.closest(".stack-row");
+      const rowIndex = [...list.children].indexOf(row);
+      const indexInRow = [...row.querySelectorAll(".stack-tool")].indexOf(tool);
 
-    function setMascotHidden(hidden, persist = true, announce = true) {
-      mascot.hidden = hidden;
-      mascotVisibilityButton.textContent = hidden ? "Show Byte" : "Hide Byte";
-      mascotVisibilityButton.setAttribute("aria-pressed", hidden ? "true" : "false");
-      if (persist) localStorage.setItem("byteHidden", hidden ? "true" : "false");
-      if (hidden) {
-        clearTimeout(mascotMoveTimer);
-        clearTimeout(mascotTalkTimer);
-        clearTimeout(mascotWalkTimer);
-        mascot.classList.remove("is-walking");
-        cancelAnimationFrame(mascotScrollFrame);
-        cancelAnimationFrame(mascotCollisionFrame);
-        updateMascotNameCollision();
-      } else if (announce) {
-        clearTimeout(mascotMoveTimer);
-        mascotMoveTimer = setTimeout(moveMascot, 500);
-        showMascotMessage("Byte is back online.", 1800, true);
-      }
-    }
+      // Start somewhere around the screen edge, roughly a screen's width away.
+      const angle = Math.random() * Math.PI * 2;
+      const distance = reach * (0.55 + Math.random() * 0.35);
+      const dx = Math.cos(angle) * distance;
+      const dy = Math.sin(angle) * distance * 0.7;
+      const spin = (Math.random() < 0.5 ? -1 : 1) * (240 + Math.random() * 360);
+      const delay = rowIndex * 110 + indexInRow * 70 + Math.random() * 60;
+      const duration = 820 + Math.random() * 260;
+      lastLanding = Math.max(lastLanding, delay + duration);
 
-    setMascotHidden(localStorage.getItem("byteHidden") === "true", false, false);
-    mascotVisibilityButton.addEventListener("click", () => setMascotHidden(!mascot.hidden));
+      const flight = tool.animate([
+        { transform: `translate(${dx}px, ${dy}px) rotate(${spin}deg) scale(.45)`, opacity: 0, filter: "blur(8px)" },
+        { opacity: 1, offset: 0.2 },
+        { transform: "translate(0, 0) rotate(0deg) scale(1.14)", filter: "blur(0)", offset: 0.8 },
+        { transform: "translate(0, 0) rotate(0deg) scale(.96)", offset: 0.9 },
+        { transform: "none", opacity: 1, filter: "none" },
+      ], { duration, delay, easing: "cubic-bezier(.22, .8, .3, 1)", fill: "backwards" });
 
-    const mascotSectionObserver = new IntersectionObserver((entries) => {
-      const visibleSection = entries.find((entry) => entry.isIntersecting);
-      if (!visibleSection || visibleSection.target.id === currentMascotSection) return;
-      currentMascotSection = visibleSection.target.id;
-      if (mascot.hidden || mascotThemeSequenceActive || !mascotSectionMessages[currentMascotSection]) return;
-      clearTimeout(mascotSectionTimer);
-      mascotSectionTimer = setTimeout(() => {
-        showMascotMessage(mascotSectionMessages[currentMascotSection], 2800);
-      }, 450);
-    }, { rootMargin: "-42% 0px -42% 0px", threshold: 0 });
-
-    document.querySelectorAll("main > section").forEach((section) => mascotSectionObserver.observe(section));
-
-    function moveMascot() {
-      if (mascot.hidden || mascotThemeSequenceActive || reducedMotion.matches || document.hidden) return;
-      const edgePadding = 20;
-      const maximumLeft = Math.max(edgePadding, window.innerWidth - mascot.offsetWidth - edgePadding);
-      const maximumTop = Math.max(edgePadding, window.innerHeight - mascot.offsetHeight - edgePadding);
-      const currentPosition = mascot.getBoundingClientRect();
-      const nextLeft = edgePadding + Math.random() * (maximumLeft - edgePadding);
-      const nextTop = edgePadding + Math.random() * (maximumTop - edgePadding);
-      mascot.classList.toggle("is-facing-left", nextLeft < currentPosition.left);
-      updateMascotEdgeState(nextLeft, nextTop);
-      mascot.style.bottom = "auto";
-      mascot.classList.add("is-walking");
-      mascot.style.left = `${nextLeft}px`;
-      mascot.style.top = `${nextTop}px`;
-      watchMascotNameCollision();
-      clearTimeout(mascotWalkTimer);
-      mascotWalkTimer = setTimeout(() => mascot.classList.remove("is-walking"), 2650);
-      clearTimeout(mascotMoveTimer);
-      mascotMoveTimer = setTimeout(moveMascot, 4500 + Math.random() * 4500);
-    }
-
-    function updateMascotEdgeState(left, top) {
-      mascot.classList.toggle("is-near-left", left < 140);
-      mascot.classList.toggle("is-near-right", left > window.innerWidth - 270);
-      mascot.classList.toggle("is-near-top", top < 125);
-    }
-
-    function autoScrollWhileDragging() {
-      const scrollZone = Math.min(110, window.innerHeight * 0.2);
-      let scrollSpeed = 0;
-
-      if (mascotPointerY < scrollZone) {
-        scrollSpeed = -18 * (1 - mascotPointerY / scrollZone);
-      } else if (mascotPointerY > window.innerHeight - scrollZone) {
-        scrollSpeed = 18 * ((mascotPointerY - (window.innerHeight - scrollZone)) / scrollZone);
-      }
-
-      if (scrollSpeed !== 0) window.scrollBy(0, scrollSpeed);
-      updateMascotNameCollision();
-      mascotScrollFrame = requestAnimationFrame(autoScrollWhileDragging);
-    }
-
-    mascot.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0 || mascotThemeSequenceActive) return;
-      clearTimeout(mascotMoveTimer);
-      mascotDragStartX = event.clientX;
-      mascotDragStartY = event.clientY;
-      mascotPointerY = event.clientY;
-      const mascotPosition = mascot.getBoundingClientRect();
-      mascotDragStartLeft = mascotPosition.left;
-      mascotDragStartTop = mascotPosition.top;
-      mascotWasDragged = false;
-      mascotSpokeDuringDrag = false;
-      clearTimeout(mascotWalkTimer);
-      mascot.classList.add("is-dragging", "is-walking");
-      mascot.style.bottom = "auto";
-      mascot.style.top = `${mascotDragStartTop}px`;
-      mascot.setPointerCapture(event.pointerId);
-      cancelAnimationFrame(mascotScrollFrame);
-      mascotScrollFrame = requestAnimationFrame(autoScrollWhileDragging);
-    });
-
-    mascot.addEventListener("pointermove", (event) => {
-      if (!mascot.hasPointerCapture(event.pointerId)) return;
-      const distanceX = event.clientX - mascotDragStartX;
-      const distanceY = event.clientY - mascotDragStartY;
-      mascotPointerY = event.clientY;
-      if (Math.hypot(distanceX, distanceY) > 4) {
-        mascotWasDragged = true;
-        if (!mascotSpokeDuringDrag) {
-          mascotSpokeDuringDrag = true;
-          makeMascotReactToDrag();
-        }
-      }
-      const edgePadding = 12;
-      const maximumLeft = window.innerWidth - mascot.offsetWidth - edgePadding;
-      const maximumTop = window.innerHeight - mascot.offsetHeight - edgePadding;
-      const nextLeft = Math.min(maximumLeft, Math.max(edgePadding, mascotDragStartLeft + distanceX));
-      const nextTop = Math.min(maximumTop, Math.max(edgePadding, mascotDragStartTop + distanceY));
-      mascot.classList.toggle("is-facing-left", distanceX < 0);
-      updateMascotEdgeState(nextLeft, nextTop);
-      mascot.style.left = `${nextLeft}px`;
-      mascot.style.top = `${nextTop}px`;
-      updateMascotNameCollision();
-    });
-
-    function finishMascotDrag(event) {
-      if (!mascot.hasPointerCapture(event.pointerId)) return;
-      mascot.releasePointerCapture(event.pointerId);
-      cancelAnimationFrame(mascotScrollFrame);
-      mascot.classList.remove("is-dragging", "is-walking");
-      clearTimeout(mascotMoveTimer);
-      mascotMoveTimer = setTimeout(moveMascot, 3500);
-    }
-
-    mascot.addEventListener("pointerup", finishMascotDrag);
-    mascot.addEventListener("pointercancel", finishMascotDrag);
-    mascot.addEventListener("click", (event) => {
-      if (mascotWasDragged) {
-        event.preventDefault();
-        mascotWasDragged = false;
-        return;
-      }
-      makeMascotTalk();
-    });
-    window.addEventListener("scroll", updateMascotNameCollision, { passive: true });
-    window.addEventListener("resize", () => {
-      moveMascot();
-      updateMascotNameCollision();
-    });
-    document.addEventListener("visibilitychange", () => {
-      clearTimeout(mascotMoveTimer);
-      if (!document.hidden) moveMascot();
-    });
-    if (!mascot.hidden) setTimeout(moveMascot, 1600);
-
-    /* ----------------------------------------------------
-       BYTE'S CONTEXTUAL PAGE REACTIONS
-       ---------------------------------------------------- */
-    const projectMascotMessages = [
-      "The DSP simulator turns noisy signals into something humans can read. FFTs included.",
-      "ESP32-CAM, sensors, and YOLO—this one watches the room and reports back.",
-      "CPU schedulers competing for attention. Round Robin keeps the peace around here.",
-      "Gaussian elimination without filling a notebook with crossed-out matrices. Efficient.",
-    ];
-
-    const technologyMascotMessages = {
-      Python: "Python: excellent for making complicated ideas look suspiciously simple.",
-      Java: "Java brings structure, portability, and a respectable amount of boilerplate.",
-      "C++": "C++: fast, powerful, and always one pointer away from an adventure.",
-      JavaScript: "JavaScript makes this page interactive—including me. You're welcome.",
-      PHP: "PHP still runs a huge part of the web. Quietly dependable.",
-      HTML: "HTML is the skeleton. Every interface needs good bones.",
-      CSS: "CSS is why I look like a robot instead of a pile of rectangles.",
-      React: "React is useful when the interface has lots of reusable, changing parts.",
-      "Vue.js": "Vue keeps reactive interfaces approachable and pleasantly organized.",
-      Django: "Django handles the serious backend work while Python keeps it readable.",
-      "REST API": "REST APIs let the frontend and backend exchange neatly labeled packages.",
-      MySQL: "MySQL: dependable relational storage for structured application data.",
-      PostgreSQL: "PostgreSQL is the database you call when the queries start getting ambitious.",
-      SQLite: "SQLite fits an entire database into one file. Tiny, but capable.",
-      Firebase: "Firebase is handy when an app needs realtime data without a large backend.",
-      Git: "Git remembers every coding decision—even the ones we would rather forget.",
-      GitHub: "GitHub is where the code lives when it leaves Clarence's machine.",
-      "VS Code": "VS Code: Clarence's workshop. I mostly supervise from the corner.",
-      Docker: "Docker puts the app and its dependencies into the same predictable box.",
-      XAMPP: "XAMPP makes local PHP development quick to spin up and test.",
-      Arduino: "Arduino is where software starts moving real hardware.",
-      ESP32: "ESP32 brings Wi-Fi, Bluetooth, and embedded control onto one tiny board.",
-      PyQt6: "PyQt6 gives Python projects a proper desktop interface.",
-      NumPy: "NumPy does the heavy numerical lifting behind all those signal calculations.",
-      YoloV8: "YOLOv8 spots objects in real time. I have asked it to recognize bugs.",
-    };
-
-    function setByteReaction(element, message) {
-      if (element) element.dataset.byteReaction = message;
-    }
-
-    projectFrameEl.dataset.byteCurrentProject = "true";
-    setByteReaction(mediaViewportEl, "Open the screenshot—Byte recommends inspecting the evidence.");
-    setByteReaction(projGithubEl, "The repository has the blueprints. Mind the commit history.");
-    setByteReaction(projLiveEl, "This one is live. Go press the buttons; that's what they're for.");
-
-    document.querySelectorAll("#skills span").forEach((badge) => {
-      const technology = badge.textContent.trim();
-      if (technologyMascotMessages[technology]) badge.dataset.byteTech = technology;
+      flight.finished.then(() => {
+        tool.classList.add("is-landing");
+        setTimeout(() => tool.classList.remove("is-landing"), 750);
+      }).catch(() => {});
     });
 
-    const experienceEntries = document.querySelectorAll("#experience .relative.pl-6 > .relative");
-    setByteReaction(experienceEntries[0], "At Dakila Soft, Clarence connects Django services to real IoT hardware.");
-    setByteReaction(experienceEntries[1], "Computer Engineering: half software, half hardware, entirely debugging.");
+    // The thud once everything has arrived.
+    setTimeout(() => {
+      list.classList.remove("is-summoning");
+      list.animate([
+        { transform: "translateY(0)" },
+        { transform: "translateY(4px)", offset: 0.3 },
+        { transform: "translateY(-1px)", offset: 0.65 },
+        { transform: "translateY(0)" },
+      ], { duration: 360, easing: "ease-out" });
+    }, lastLanding);
+  }
 
-    setByteReaction(
-      document.querySelector('#contact a[href^="mailto:"]'),
-      "Email is the fastest route to the human. I monitor morale, not the inbox."
-    );
-    setByteReaction(
-      document.querySelector('#contact a[href*="github.com"]'),
-      "More code lives over there. Some repositories may contain wild TODO comments."
-    );
-    setByteReaction(
-      document.querySelector('#contact a[href*="linkedin.com"]'),
-      "LinkedIn: the professional habitat of engineers and recruiters."
-    );
-    setByteReaction(
-      document.querySelector('a[href*="Clarence_Aquino_Resume"]'),
-      "The résumé is the compact version. This website has better animations."
-    );
+  // 3. Lists that build themselves.
+  const lists = [...document.querySelectorAll(".stack-list, .project-list")];
+  lists.forEach((list) => {
+    list.classList.add("build");
+    [...list.children].forEach((row, i) => row.style.setProperty("--d", i * 90));
+  });
 
-    let activeByteReactionTarget = null;
-    let mascotReactionResumeTimer;
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      const target = entry.target;
+      observer.unobserve(target);
 
-    function findByteReactionTarget(startNode) {
-      let node = startNode instanceof Element ? startNode : startNode?.parentElement;
-      while (node && node !== document.body) {
-        if (node.dataset?.byteTech
-          || node.dataset?.byteProjectIndex
-          || node.dataset?.byteReaction
-          || node.dataset?.byteCurrentProject) {
-          return node;
-        }
-        node = node.parentElement;
-      }
-      return null;
-    }
-
-    function getByteReaction(target) {
-      if (target.dataset.byteTech) {
-        const technology = target.dataset.byteTech;
-        return technologyMascotMessages[technology]
-          || `${technology} is part of the toolkit. Clarence can explain the serious details.`;
-      }
-
-      if (target.dataset.byteProjectIndex) {
-        return projectMascotMessages[Number(target.dataset.byteProjectIndex)];
-      }
-
-      if (target.dataset.byteCurrentProject) {
-        return projectMascotMessages[currentProjectIndex];
-      }
-
-      return target.dataset.byteReaction;
-    }
-
-    function reactToPageElement(target) {
-      if (!target || target === activeByteReactionTarget || mascot.hidden || mascotThemeSequenceActive) return;
-      const reaction = getByteReaction(target);
-      if (!reaction) return;
-
-      activeByteReactionTarget = target;
-      clearTimeout(mascotMoveTimer);
-      clearTimeout(mascotWalkTimer);
-      clearTimeout(mascotReactionResumeTimer);
-      mascot.classList.remove("is-walking");
-
-      const targetRect = target.getBoundingClientRect();
-      const mascotRect = mascot.getBoundingClientRect();
-      mascot.classList.toggle(
-        "is-facing-left",
-        targetRect.left + targetRect.width / 2 < mascotRect.left + mascotRect.width / 2
-      );
-      showMascotMessage(reaction, 3000, true);
-
-      mascotReactionResumeTimer = setTimeout(() => {
-        activeByteReactionTarget = null;
-        if (!mascot.hidden && !mascotThemeSequenceActive) moveMascot();
-      }, 3400);
-    }
-
-    function stopReactingToPageElement(nextNode) {
-      const nextTarget = findByteReactionTarget(nextNode);
-      if (nextTarget === activeByteReactionTarget) return;
-      activeByteReactionTarget = null;
-    }
-
-    document.addEventListener("pointerover", (event) => {
-      reactToPageElement(findByteReactionTarget(event.target));
-    });
-    document.addEventListener("pointerout", (event) => {
-      stopReactingToPageElement(event.relatedTarget);
-    });
-    document.addEventListener("focusin", (event) => {
-      reactToPageElement(findByteReactionTarget(event.target));
-    });
-    document.addEventListener("focusout", (event) => {
-      stopReactingToPageElement(event.relatedTarget);
-    });
-
-
-    /* ----------------------------------------------------
-       THEME CONTROLLER & TRANSITION
-       ---------------------------------------------------- */
-    const themeToggleBtn = document.getElementById("theme-toggle");
-    const htmlEl = document.documentElement;
-    const themeText = document.getElementById("mode-text");
-    const transitionOverlay = document.getElementById("transition-overlay");
-    const themeTorchFlame = mascot.querySelector(".theme-torch-flame");
-    let isThemeTransitioning = false;
-    let mascotThemeStart = null;
-
-    const wait = (duration) => new Promise((resolve) => setTimeout(resolve, duration));
-
-    function applyTheme(isDark) {
-      htmlEl.classList.toggle('dark', isDark);
-      localStorage.theme = isDark ? 'dark' : 'light';
-      themeText.textContent = isDark ? "LIGHT MODE" : "DARK MODE";
-      themeToggleBtn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
-      themeToggleBtn.setAttribute("aria-pressed", String(isDark));
-    }
-
-    function sendMascotToThemeStage() {
-      const wasHidden = mascot.hidden;
-      mascot.hidden = false;
-      const startRect = mascot.getBoundingClientRect();
-
-      mascotThemeStart = {
-        hidden: wasHidden,
-        left: startRect.left,
-        top: startRect.top,
-        facingLeft: mascot.classList.contains("is-facing-left"),
-      };
-
-      clearTimeout(mascotMoveTimer);
-      clearTimeout(mascotWalkTimer);
-      clearTimeout(mascotTalkTimer);
-      cancelAnimationFrame(mascotCollisionFrame);
-      heroName?.classList.remove("is-mascot-triggered");
-
-      mascot.style.bottom = "auto";
-      mascot.style.left = `${startRect.left}px`;
-      mascot.style.top = `${startRect.top}px`;
-      mascot.classList.remove("is-facing-left", "is-near-left", "is-near-right", "is-near-top");
-      mascot.classList.add("is-theme-guide");
-
-      // Force the starting coordinates to render before Byte walks to center stage.
-      void mascot.offsetWidth;
-      const stageLeft = Math.max(24, window.innerWidth / 2 - mascot.offsetWidth / 2 - 12);
-      const stageTop = Math.max(32, window.innerHeight / 2 - mascot.offsetHeight / 2);
-      mascot.classList.add("is-walking");
-      mascot.style.left = `${stageLeft}px`;
-      mascot.style.top = `${stageTop}px`;
-      showMascotMessage("Lights out! Stay close—I've got this.", 1900, true);
-    }
-
-    async function returnMascotFromThemeStage() {
-      if (!mascotThemeStart) return;
-
-      mascot.classList.remove("has-theme-torch", "is-talking", "is-excited");
-      mascot.classList.add("is-walking");
-      mascot.classList.toggle("is-facing-left", mascotThemeStart.left < mascot.getBoundingClientRect().left);
-      mascot.style.left = `${mascotThemeStart.left}px`;
-      mascot.style.top = `${mascotThemeStart.top}px`;
-      await wait(620);
-
-      mascot.classList.remove("is-theme-guide", "is-walking");
-      mascot.classList.toggle("is-facing-left", mascotThemeStart.facingLeft);
-      mascot.hidden = mascotThemeStart.hidden;
-      mascotThemeStart = null;
-      updateMascotNameCollision();
-    }
-
-    // Check states
-    if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      applyTheme(true);
-    } else {
-      applyTheme(false);
-    }
-
-    themeToggleBtn.addEventListener("click", async () => {
-      if (isThemeTransitioning) return;
-
-      const enteringDarkMode = !htmlEl.classList.contains('dark');
-
-      if (reducedMotion.matches) {
-        applyTheme(enteringDarkMode);
-        return;
-      }
-
-      isThemeTransitioning = true;
-      mascotThemeSequenceActive = true;
-      themeToggleBtn.disabled = true;
-      clearTimeout(mascotMoveTimer);
-
-      if (enteringDarkMode) {
-        // The real wandering Byte walks into the blackout and lights the page.
-        transitionOverlay.classList.add("is-active");
-        await wait(260);
-        applyTheme(true);
-        sendMascotToThemeStage();
-        await wait(600);
-        mascot.classList.remove("is-walking");
-        mascot.classList.add("has-theme-torch");
-        showMascotMessage("Night mode online. Let there be light!", 1900, true);
-        await wait(300);
-
-        const flameRect = themeTorchFlame.getBoundingClientRect();
-        transitionOverlay.style.setProperty("--torch-x", `${flameRect.left + flameRect.width / 2}px`);
-        transitionOverlay.style.setProperty("--torch-y", `${flameRect.top + flameRect.height / 2}px`);
-        transitionOverlay.classList.add("is-revealing");
-        await wait(1450);
-        transitionOverlay.classList.remove("is-active");
-        await wait(230);
-        await returnMascotFromThemeStage();
+      if (target.classList.contains("build")) {
+        target.classList.add("is-built");
+        if (target.classList.contains("stack-list")) summonTools(target);
+        const total = target.children.length * 90 + 1000;
+        setTimeout(() => target.classList.add("is-settled"), total);
+      } else if (target.classList.contains("type-label")) {
+        typeLabel(target);
       } else {
-        // Leaving dark mode stays intentionally quick and unobtrusive.
-        transitionOverlay.classList.add("is-active");
-        await wait(220);
-        applyTheme(false);
-        await wait(180);
-        transitionOverlay.classList.remove("is-active");
-        await wait(230);
+        target.classList.add("is-in");
       }
-
-      // Reset the hidden stage only after it has faded out, preventing a black flash.
-      transitionOverlay.classList.remove("is-revealing");
-      transitionOverlay.style.removeProperty("--torch-x");
-      transitionOverlay.style.removeProperty("--torch-y");
-      themeToggleBtn.disabled = false;
-      isThemeTransitioning = false;
-      mascotThemeSequenceActive = false;
-      if (!mascot.hidden) mascotMoveTimer = setTimeout(moveMascot, 2600);
     });
+  }, { rootMargin: "0px 0px -12% 0px", threshold: 0.15 });
 
+  document.querySelectorAll(".section-title, .contact-big").forEach((node) => observer.observe(node));
+  lists.forEach((list) => observer.observe(list));
+  labels.forEach((label) => observer.observe(label));
+})();
 
-    const form = document.getElementById("contact-form");
-    const submitBtn = document.getElementById("form-submit");
-    const submitText = document.getElementById("submit-text");
-    const submitIndicator = document.getElementById("submit-indicator");
-    const formStatus = document.getElementById("form-status");
+/* =========================================================
+   ACTIVE TAB + STATUS BAR
+   ========================================================= */
+const navLinks = document.querySelectorAll(".nav-link");
+const statusSectionEl = document.getElementById("status-section");
+const statusClockEl = document.getElementById("status-clock");
 
-form?.addEventListener("submit", (e) => {
-  e.preventDefault();
+function setActiveSection(id) {
+  navLinks.forEach((link) => {
+    link.setAttribute("aria-current", link.getAttribute("href") === `#${id}` ? "true" : "false");
+  });
+  const tab = document.querySelector(`.nav-link[href="#${id}"]`);
+  if (tab) statusSectionEl.textContent = tab.dataset.file;
+}
 
-  // 🛡️ Honeypot (bot trap)
-  const honeypot = document.getElementById("website")?.value;
-  if (honeypot) return;
+const sectionObserver = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    if (entry.isIntersecting) setActiveSection(entry.target.id);
+  });
+}, { rootMargin: "-45% 0px -50% 0px", threshold: 0 });
 
-  const nameInput = document.getElementById("form-name");
-  const emailInput = document.getElementById("form-email");
-  const messageInput = document.getElementById("form-message");
+document.querySelectorAll("main > section").forEach((section) => sectionObserver.observe(section));
+setActiveSection("hero");
 
-  const name = nameInput.value.trim();
-  const email = emailInput.value.trim();
-  const message = messageInput.value.trim();
+// Menu-bar clock, macOS style ("Wed 4:52 PM"), in Philippine time.
+const clockFormat = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Manila", weekday: "short", hour: "numeric", minute: "2-digit" });
+function tickClock() {
+  statusClockEl.textContent = clockFormat.format(new Date()).replace(",", "");
+}
+tickClock();
+setInterval(tickClock, 30000);
 
-  // 🛡️ Basic validation
-  if (!name || !email || !message) {
-    alert("Please fill out your name, email, and message.");
+/* =========================================================
+   TERMINAL INTRO
+   ========================================================= */
+async function runTerminal() {
+  const lines = [...document.querySelectorAll("#terminal-body .t-line")];
+  if (reducedMotion.matches) {
+    lines.forEach((line) => line.classList.add("is-shown"));
     return;
   }
 
-  if (!emailInput.checkValidity()) {
-    alert("Please enter a valid email address.");
-    emailInput.focus();
+  const typed = lines.map((line) => {
+    const cmd = line.querySelector(".t-cmd");
+    if (cmd) {
+      cmd.dataset.text = cmd.textContent;
+      cmd.textContent = "";
+    }
+    return cmd;
+  });
+
+  await wait(500);
+  for (let i = 0; i < lines.length; i += 1) {
+    const cmd = typed[i];
+    lines[i].classList.add("is-shown");
+    if (cmd) {
+      cmd.classList.add("is-typing");
+      for (const char of cmd.dataset.text) {
+        cmd.textContent += char;
+        await wait(38 + Math.random() * 55);
+      }
+      await wait(260);
+      cmd.classList.remove("is-typing");
+    } else {
+      await wait(110);
+    }
+  }
+}
+bootDone.then(runTerminal);
+
+/* =========================================================
+   DOCK: macOS-style magnification
+   ========================================================= */
+function initDock() {
+  const dock = document.getElementById("dock");
+  if (!dock) return;
+  const items = [...dock.querySelectorAll(".dock-item")];
+  const canHover = window.matchMedia("(hover: hover)").matches;
+  if (!canHover || reducedMotion.matches) return;
+
+  const reach = 150; // pixels from the pointer where icons still grow
+  const maxScale = 1.55;
+
+  dock.addEventListener("pointermove", (event) => {
+    items.forEach((item) => {
+      const rect = item.getBoundingClientRect();
+      const distance = Math.abs(event.clientX - (rect.left + rect.width / 2));
+      const strength = Math.max(0, 1 - distance / reach);
+      const scale = 1 + (maxScale - 1) * Math.cos((1 - strength) * Math.PI / 2) ** 2 * (strength > 0 ? 1 : 0);
+      item.style.setProperty("--dock-scale", scale.toFixed(3));
+    });
+  });
+
+  dock.addEventListener("pointerleave", () => {
+    items.forEach((item) => item.style.setProperty("--dock-scale", "1"));
+  });
+}
+initDock();
+
+/* =========================================================
+   THEME (circle reveal from the toggle button)
+   ========================================================= */
+const themeToggleBtn = document.getElementById("theme-toggle");
+const themeText = document.getElementById("mode-text");
+
+function applyTheme(isDark) {
+  htmlEl.classList.toggle("dark", isDark);
+  localStorage.theme = isDark ? "dark" : "light";
+  themeText.textContent = isDark ? "Light" : "Dark";
+  themeToggleBtn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
+}
+
+function toggleTheme(origin = themeToggleBtn) {
+  const toDark = !htmlEl.classList.contains("dark");
+  if (!document.startViewTransition || reducedMotion.matches) {
+    applyTheme(toDark);
     return;
   }
 
-  // 🛡️ Anti-spam timing
-  const now = Date.now();
-  const startTime = form.dataset.startTime;
+  // To dark: the dark page wraps outward from the button.
+  // To light: the dark page unwraps toward the top-right corner, so the
+  // light page sweeps in from the bottom-left.
+  let x;
+  let y;
+  if (toDark) {
+    const rect = origin.getBoundingClientRect();
+    x = rect.left + rect.width / 2;
+    y = rect.top + rect.height / 2;
+  } else {
+    x = window.innerWidth;
+    y = 0;
+  }
+  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
 
-  if (startTime && now - parseInt(startTime, 10) < 3000) {
-    alert("Please take a moment to write your message.");
+  const small = `circle(0px at ${x}px ${y}px)`;
+  const full = `circle(${radius}px at ${x}px ${y}px)`;
+  htmlEl.classList.toggle("theme-unwrap", !toDark);
+
+  const transition = document.startViewTransition(() => applyTheme(toDark));
+  transition.ready.then(() => {
+    htmlEl.animate(
+      { clipPath: toDark ? [small, full] : [full, small] },
+      {
+        duration: 560,
+        easing: toDark ? "cubic-bezier(.2, .7, .2, 1)" : "cubic-bezier(.6, 0, .8, .3)",
+        pseudoElement: toDark ? "::view-transition-new(root)" : "::view-transition-old(root)",
+      }
+    );
+  });
+  transition.finished.finally(() => htmlEl.classList.remove("theme-unwrap"));
+}
+
+applyTheme(htmlEl.classList.contains("dark"));
+themeToggleBtn.addEventListener("click", () => toggleTheme());
+
+/* =========================================================
+   COMMAND PALETTE
+   ========================================================= */
+const paletteEl = document.getElementById("palette");
+const paletteInput = document.getElementById("palette-input");
+const paletteList = document.getElementById("palette-list");
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+document.getElementById("palette-shortcut").textContent = isMac ? "⌘ K" : "Ctrl K";
+
+const ICONS = {
+  section: '<path d="M4 6h16M4 12h10M4 18h7"/>',
+  project: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  link: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+  action: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/>',
+};
+
+function scrollToTarget(selector) {
+  const target = document.querySelector(selector);
+  if (!target) return;
+  target.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
+  if (target.classList.contains("project-row")) {
+    setRowOpen(target, true);
+    target.classList.add("is-targeted");
+    setTimeout(() => target.classList.remove("is-targeted"), 1600);
+  }
+}
+
+function openUrl(url) {
+  window.open(url, "_blank", "noopener");
+}
+
+const commands = [
+  ...[...document.querySelectorAll(".nav-link")].map((tab) => ({
+    group: "Sections",
+    kind: "section",
+    label: tab.dataset.file,
+    hint: tab.getAttribute("href"),
+    run: () => scrollToTarget(tab.getAttribute("href")),
+  })),
+  ...projects.map((project) => ({
+    group: "Projects",
+    kind: "project",
+    label: project.title,
+    hint: project.slug,
+    run: () => scrollToTarget(`#project-${project.slug}`),
+  })),
+  { group: "Links", kind: "link", label: "GitHub", hint: "github.com/clarencze", run: () => openUrl("https://github.com/clarencze") },
+  { group: "Links", kind: "link", label: "LinkedIn", hint: "linkedin.com", run: () => openUrl("https://www.linkedin.com/in/clarence-aquino-3b7141417/") },
+  { group: "Links", kind: "link", label: "Send an email", hint: "mail", run: () => mailLink?.click() },
+  { group: "Links", kind: "link", label: "Résumé (PDF)", hint: "pdf", run: () => openUrl("Clarence_Aquino_Resume%20(1)%20-%20Copy.pdf") },
+  { group: "Actions", kind: "action", label: "Toggle light / dark theme", hint: "theme", run: () => toggleTheme() },
+];
+
+let visibleCommands = [];
+let activeIndex = 0;
+let paletteReturnFocus = null;
+
+function renderPalette() {
+  const query = paletteInput.value.trim().toLowerCase();
+  visibleCommands = commands.filter((cmd) => `${cmd.label} ${cmd.hint} ${cmd.group}`.toLowerCase().includes(query));
+  activeIndex = Math.min(activeIndex, Math.max(visibleCommands.length - 1, 0));
+  paletteList.replaceChildren();
+
+  if (!visibleCommands.length) {
+    paletteList.append(el("li", "palette-empty", `No results for “${paletteInput.value.trim()}”`));
+    paletteInput.removeAttribute("aria-activedescendant");
     return;
   }
 
-  // UI loading state
-  submitBtn.disabled = true;
-  submitText.textContent = "OPENING GMAIL...";
-  submitIndicator.classList.remove("bg-neutral-400");
-  submitIndicator.classList.add("bg-amber-500", "animate-ping");
+  let lastGroup = "";
+  visibleCommands.forEach((cmd, i) => {
+    if (cmd.group !== lastGroup) {
+      lastGroup = cmd.group;
+      const heading = el("li", "palette-group", cmd.group);
+      heading.setAttribute("role", "presentation");
+      paletteList.append(heading);
+    }
+    const item = el("li", "palette-item");
+    item.id = `palette-item-${i}`;
+    item.setAttribute("role", "option");
+    item.setAttribute("aria-selected", i === activeIndex ? "true" : "false");
+    item.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[cmd.kind]}</svg>`;
+    item.append(el("span", "", cmd.label), el("span", "palette-hint", cmd.hint));
+    item.addEventListener("pointermove", () => {
+      if (activeIndex !== i) setActive(i);
+    });
+    item.addEventListener("click", () => runCommand(i));
+    paletteList.append(item);
+  });
+  paletteInput.setAttribute("aria-activedescendant", `palette-item-${activeIndex}`);
+}
 
-  const subject = "Portfolio Contact Message";
+function setActive(index) {
+  activeIndex = index;
+  paletteList.querySelectorAll(".palette-item").forEach((item, i) => {
+    item.setAttribute("aria-selected", i === index ? "true" : "false");
+  });
+  paletteInput.setAttribute("aria-activedescendant", `palette-item-${index}`);
+  document.getElementById(`palette-item-${index}`)?.scrollIntoView({ block: "nearest" });
+}
 
-  const body =
-`Name: ${name}
-Email: ${email}
+function runCommand(index) {
+  const cmd = visibleCommands[index];
+  if (!cmd) return;
+  paletteReturnFocus = null;
+  paletteEl.close();
+  cmd.run();
+}
 
-Message:
-${message}
+function openPalette() {
+  if (paletteEl.open) return;
+  paletteReturnFocus = document.activeElement;
+  paletteInput.value = "";
+  activeIndex = 0;
+  renderPalette();
+  paletteEl.showModal();
+  document.body.classList.add("no-scroll");
+  paletteInput.focus();
+}
 
----
-Sent from portfolio contact form`;
+paletteInput.addEventListener("input", () => {
+  activeIndex = 0;
+  renderPalette();
+});
 
-  const gmailUrl = new URL("https://mail.google.com/mail/");
-  gmailUrl.searchParams.set("view", "cm");
-  gmailUrl.searchParams.set("fs", "1");
-  gmailUrl.searchParams.set("to", "aquinoclarence89@gmail.com");
-  gmailUrl.searchParams.set("su", subject);
-  gmailUrl.searchParams.set("body", body);
-
-  const gmailWindow = window.open(gmailUrl.toString(), "_blank");
-  if (!gmailWindow) {
-    alert("Please allow popups for this site so Gmail can open in a new tab.");
-    submitBtn.disabled = false;
-    submitText.textContent = "SEND MESSAGE";
-    submitIndicator.classList.remove("bg-amber-500", "animate-ping");
-    submitIndicator.classList.add("bg-neutral-400");
-    return;
+paletteInput.addEventListener("keydown", (event) => {
+  if (!visibleCommands.length) return;
+  if (event.key === "ArrowDown") {
+    event.preventDefault();
+    setActive((activeIndex + 1) % visibleCommands.length);
+  } else if (event.key === "ArrowUp") {
+    event.preventDefault();
+    setActive((activeIndex - 1 + visibleCommands.length) % visibleCommands.length);
+  } else if (event.key === "Enter") {
+    event.preventDefault();
+    runCommand(activeIndex);
   }
+});
 
-  gmailWindow.opener = null;
+paletteEl.addEventListener("click", (event) => {
+  if (event.target === paletteEl) paletteEl.close();
+});
+paletteEl.addEventListener("close", () => {
+  document.body.classList.remove("no-scroll");
+  paletteReturnFocus?.focus({ preventScroll: true });
+});
 
-  submitText.textContent = "GMAIL OPENED";
-  submitIndicator.classList.remove("bg-amber-500", "animate-ping");
-  submitIndicator.classList.add("bg-emerald-500");
+document.getElementById("palette-open").addEventListener("click", openPalette);
+document.getElementById("status-palette").addEventListener("click", openPalette);
 
-  formStatus.classList.remove("hidden");
-  form.reset();
-
-  // reset timer
-  form.dataset.startTime = Date.now();
-
-  setTimeout(() => {
-    submitBtn.disabled = false;
-    submitText.textContent = "SEND MESSAGE";
-    submitIndicator.classList.remove("bg-emerald-500");
-    submitIndicator.classList.add("bg-neutral-400");
-
-    formStatus.classList.add("hidden");
-  }, 2500);
+document.addEventListener("keydown", (event) => {
+  const typing = event.target.closest?.("input, textarea, [contenteditable]");
+  if ((event.key === "k" || event.key === "K") && (event.metaKey || event.ctrlKey)) {
+    event.preventDefault();
+    if (paletteEl.open) paletteEl.close();
+    else openPalette();
+  } else if (event.key === "/" && !typing && !paletteEl.open && !lightboxEl.open) {
+    event.preventDefault();
+    openPalette();
+  }
 });
