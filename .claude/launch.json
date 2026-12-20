@@ -6,6 +6,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "5510", "--bind", "127.0.0.1"],
       "port": 5510
+    },
+    {
+      "name": "scratch-preview",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "cd /private/tmp/claude-502/s/727913022260/scratchpad/site && exec python3 -m http.server 5520 --bind 127.0.0.1"],
+      "port": 5520
     }
   ]
 }

@@ -118,13 +118,21 @@
       <span class="dock-icon" data-app="readme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg></span>
       <span class="dock-label">README</span>
     </a>
-    <a class="dock-item nav-link" href="#skills" data-file="stack.json">
-      <span class="dock-icon" data-app="stack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></span>
-      <span class="dock-label">Tech stack</span>
+    <a class="dock-item nav-link" href="#about" data-file="whoami">
+      <span class="dock-icon" data-app="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span>
+      <span class="dock-label">Who I am</span>
+    </a>
+    <a class="dock-item nav-link" href="#process" data-file="process.md">
+      <span class="dock-icon" data-app="process"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 5.5l1 1 2-2M4 11.5l1 1 2-2M4 17.5l1 1 2-2"/></svg></span>
+      <span class="dock-label">How I work</span>
     </a>
     <a class="dock-item nav-link" href="#projects" data-file="projects/">
       <span class="dock-icon" data-app="projects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>
       <span class="dock-label">Projects</span>
+    </a>
+    <a class="dock-item nav-link" href="#skills" data-file="stack.json">
+      <span class="dock-icon" data-app="stack"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></span>
+      <span class="dock-label">Tech stack</span>
     </a>
     <a class="dock-item nav-link" href="#experience" data-file="experience.log">
       <span class="dock-icon" data-app="experience"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-10 7"/></svg></span>
@@ -149,9 +157,12 @@
 
     <!-- 01 · HERO -->
     <section id="hero" class="hero">
+      <canvas class="hero-3d" aria-hidden="true"></canvas>
       <div class="container">
         <p class="hero-kicker reveal">computer engineering student</p>
-        <h1 class="hero-name-roll reveal" aria-label="Clarence Aquino">
+        <!-- Stage: the giant name sits behind, your photo stands in front of it -->
+        <div class="hero-stage">
+          <h1 class="hero-name-roll reveal" aria-label="Clarence Aquino">
             <span class="hero-text-roll" aria-hidden="true">
               <span class="hero-text-line first"><span>C</span><span>l</span><span>a</span><span>r</span><span>e</span><span>n</span><span>c</span><span>e</span></span>
               <span class="hero-text-line second"><span>C</span><span>l</span><span>a</span><span>r</span><span>e</span><span>n</span><span>c</span><span>e</span></span>
@@ -162,141 +173,239 @@
             </span>
           </h1>
 
+          <!-- 3D desk scene renders into canvas.hero-3d (js/hero3d.js); this box only marks where it sits -->
+          <div class="hero-scene" aria-hidden="true"></div>
+
+          <!-- Your photo: a cut-out PNG (transparent background) saved as assets/img/portrait.png.
+               Until that file exists the slot is hidden and the name shows on its own. -->
+          <figure class="hero-portrait reveal">
+            <img src="assets/img/portrait.png" alt="Clarence Aquino" width="900" height="1100" decoding="async" fetchpriority="high"
+                 onerror="this.closest('.hero-stage').classList.add('no-photo')">
+          </figure>
+        </div>
+
         <div class="hero-bottom">
           <div class="hero-intro reveal">
-            <p class="hero-lede">Hi, I’m Clarence. I build full-stack web apps, desktop tools and embedded systems.</p>
-            <dl class="hero-meta">
-              <div><dt>now</dt><dd>B.S. Computer Engineering, Pampanga State University</dd></div>
-              <div><dt>where</dt><dd>Pampanga, PH</dd></div>
-              <div><dt>since</dt><dd>Aug 2023</dd></div>
-              <div><dt>open to</dt><dd>internships &amp; project work</dd></div>
-            </dl>
+            <p class="hero-lede">I build web apps and desktop tools.</p>
             <div class="hero-actions">
               <a href="#projects" class="btn btn-primary">View projects <span class="arrow" aria-hidden="true">→</span></a>
               <a href="assets/Clarence_Aquino_Resume.pdf" target="_blank" rel="noopener" class="btn">Résumé <span class="arrow" aria-hidden="true">↗</span></a>
               <a href="https://github.com/clarencze" target="_blank" rel="noopener noreferrer" class="btn">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
             </div>
           </div>
-
-  <div class="window terminal reveal" aria-label="Terminal introduction">
-          <div class="window-bar">
-            <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="window-title">clarence@portfolio: ~</span>
-          </div>
-<pre class="terminal-body" id="terminal-body"><span class="t-line"><span class="t-prompt">❯</span> <span class="t-cmd">whoami</span></span>
-<span class="t-line t-out">clarence-aquino</span>
-<span class="t-line"><span class="t-prompt">❯</span> <span class="t-cmd">cat role.txt</span></span>
-<span class="t-line t-out">Computer Engineering Student</span>
-<span class="t-line"><span class="t-prompt">❯</span> <span class="t-cmd">ls ./projects</span></span>
-<span class="t-line t-out"><span class="t-dir">resisorter/</span>  <span class="t-dir">iot-platform/</span>
-<span class="t-dir">jewelry-finds/</span>  <span class="t-dir">dsp-simulator/</span></span>
-<span class="t-line"><span class="t-prompt">❯</span> <span class="t-cmd">cat stack.txt</span></span>
-<span class="t-line t-out">Python · Django · Vue.js · JavaScript · C++</span>
-<span class="t-line"><span class="t-prompt">❯</span> <span class="caret" aria-hidden="true"></span></span></pre>
-        </div>
         </div>
       </div>
     </section>
 
-    <!-- 02 · STACK -->
-    <section id="skills" class="section">
+    <!-- 02 · WHO I AM: a terminal window running whoami (lines print in when it scrolls into view; js: initWhoami) -->
+    <section id="about" class="section about">
       <div class="container">
         <header class="section-head reveal">
           <div>
-            <p class="section-path"><span class="accent">02</span> ~/stack.json</p>
-            <h2 class="section-title">Tech stack</h2>
+            <p class="section-path"><span class="accent">02</span> ~/whoami</p>
+            <h2 class="section-title">Who I am</h2>
           </div>
-          <p class="section-lede">27 tools I build with, grouped by layer.</p>
+          <p class="section-lede">Straight from my terminal.</p>
         </header>
 
-        <div class="stack-list reveal">
-          <div class="stack-row">
-            <div class="stack-label"><span class="row-index">01</span><h3>Languages</h3></div>
-            <ul class="stack-tools">
-              <li class="stack-tool" style="--brand: #3776AB"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/python/python-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Python</li>
-              <li class="stack-tool" style="--brand: #E76F00"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/java/java-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Java</li>
-              <li class="stack-tool" style="--brand: #00599C"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/cplusplus/cplusplus-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>C++</li>
-              <li class="stack-tool" style="--brand: #F7DF1E"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/javascript/javascript-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>JavaScript</li>
-              <li class="stack-tool" style="--brand: #777BB4"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/php/php-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>PHP</li>
-            </ul>
+        <div class="term" aria-label="About me">
+          <div class="term-bar" aria-hidden="true">
+            <span class="term-dots"><i></i><i></i><i></i></span>
+            <span class="term-title">clarence@pampanga: ~ — zsh</span>
           </div>
-          <div class="stack-row">
-            <div class="stack-label"><span class="row-index">02</span><h3>Web</h3></div>
-            <ul class="stack-tools">
-              <li class="stack-tool" style="--brand: #E34F26"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/html5/html5-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>HTML</li>
-              <li class="stack-tool" style="--brand: #1572B6"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/css3/css3-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>CSS</li>
-              <li class="stack-tool" style="--brand: #61DAFB"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/react/react-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>React</li>
-              <li class="stack-tool" style="--brand: #42B883"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/vuejs/vuejs-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Vue.js</li>
-              <li class="stack-tool" style="--brand: #06B6D4"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/tailwindcss/tailwindcss-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Tailwind CSS</li>
-            </ul>
-          </div>
-          <div class="stack-row">
-            <div class="stack-label"><span class="row-index">03</span><h3>Backend &amp; APIs</h3></div>
-            <ul class="stack-tools">
-              <li class="stack-tool tech-django"><span class="stack-logo"><span class="tech-mask" style="--logo: url('https://cdn.simpleicons.org/django')"></span></span>Django</li>
-              <li class="stack-tool tech-generic" style="--brand: var(--accent)"><span class="stack-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3"/><path d="M9.5 12h5M12.5 10l2 2-2 2"/></svg></span>REST API</li>
-            </ul>
-          </div>
-          <div class="stack-row">
-            <div class="stack-label"><span class="row-index">04</span><h3>Databases</h3></div>
-            <ul class="stack-tools">
-              <li class="stack-tool" style="--brand: #4479A1"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/mysql/mysql-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>MySQL</li>
-              <li class="stack-tool" style="--brand: #4169E1"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/postgresql/postgresql-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>PostgreSQL</li>
-              <li class="stack-tool" style="--brand: #0F80CC"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/sqlite/sqlite-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>SQLite</li>
-              <li class="stack-tool" style="--brand: #FFCA28"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/firebase/firebase-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Firebase</li>
-            </ul>
-          </div>
-          <div class="stack-row">
-            <div class="stack-label"><span class="row-index">05</span><h3>Machine Learning</h3></div>
-            <ul class="stack-tools">
-              <li class="stack-tool" style="--brand: #FF6F00"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/tensorflow/tensorflow-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>TensorFlow</li>
-              <li class="stack-tool" style="--brand: #EE4C2C"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/pytorch/pytorch-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>PyTorch</li>
-              <li class="stack-tool" style="--brand: #3B47C2"><span class="stack-logo"><img src="https://cdn.simpleicons.org/edgeimpulse" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Edge Impulse</li>
-              <li class="stack-tool" style="--brand: #4DABCF"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/numpy/numpy-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>NumPy</li>
-            </ul>
-          </div>
-          <div class="stack-row">
-            <div class="stack-label"><span class="row-index">06</span><h3>Tools</h3></div>
-            <ul class="stack-tools">
-              <li class="stack-tool" style="--brand: #F05032"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/git/git-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Git</li>
-              <li class="stack-tool tech-github"><span class="stack-logo"><span class="tech-mask" style="--logo: url('https://cdn.simpleicons.org/github')"></span></span>GitHub</li>
-              <li class="stack-tool" style="--brand: #007ACC"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/vscode/vscode-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>VS Code</li>
-              <li class="stack-tool" style="--brand: #2496ED"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/docker/docker-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Docker</li>
-              <li class="stack-tool" style="--brand: #FB7A24"><span class="stack-logo"><img src="https://cdn.simpleicons.org/xampp" alt="" width="22" height="22" loading="lazy" decoding="async"></span>XAMPP</li>
-            </ul>
-          </div>
-          <div class="stack-row">
-            <div class="stack-label"><span class="row-index">07</span><h3>Embedded &amp; Hardware</h3></div>
-            <ul class="stack-tools">
-              <li class="stack-tool" style="--brand: #00979D"><span class="stack-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/arduino/arduino-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Arduino</li>
-              <li class="stack-tool" style="--brand: #E7352C"><span class="stack-logo"><img src="https://cdn.simpleicons.org/espressif" alt="" width="22" height="22" loading="lazy" decoding="async"></span>ESP32</li>
-            </ul>
+          <div class="term-body">
+            <div class="term-main">
+            <p class="term-cmd" style="--i:0"><span class="term-prompt">clarence@pampanga ~ %</span> <span class="term-typed" style="--chars:14">whoami --all</span></p>
+            <div class="nf">
+              <pre class="nf-logo" aria-hidden="true" style="--i:1"> ██████╗ █████╗
+██╔════╝██╔══██╗
+██║     ███████║
+██║     ██╔══██║
+╚██████╗██║  ██║
+ ╚═════╝╚═╝  ╚═╝</pre>
+              <dl class="nf-info">
+              <div class="nf-row nf-head" style="--i:1"><dt class="sr-only">User</dt><dd><b>clarence</b>@<b>pampanga</b></dd></div>
+              <div class="nf-row" style="--i:2"><dt>Role</dt><dd>Computer Engineering student</dd></div>
+              <div class="nf-row" style="--i:3"><dt>School</dt><dd>Pampanga State University</dd></div>
+              <div class="nf-row" style="--i:4"><dt>Program</dt><dd>B.S. Computer Engineering</dd></div>
+              <div class="nf-row" style="--i:5"><dt>Uptime</dt><dd><span data-uptime="2023-08">since Aug 2023</span></dd></div>
+              <div class="nf-row" style="--i:6"><dt>Location</dt><dd>Pampanga, PH</dd></div>
+              <div class="nf-row" style="--i:7"><dt>Builds</dt><dd>web apps &amp; desktop tools</dd></div>
+              <div class="nf-row" style="--i:8"><dt>Stack</dt><dd>React · Python · Java · JavaScript · Django · C++</dd></div>
+              <div class="nf-row" style="--i:9"><dt>Hardware</dt><dd>Arduino · ESP32</dd></div>
+              <div class="nf-row" style="--i:10"><dt>Projects</dt><dd><a href="#projects">4</a> · ResiSorter, DakilaIoT, Jewelry Finds, DSP app</dd></div>
+              <div class="nf-row" style="--i:11"><dt>Status</dt><dd><span class="ok">● open to internships &amp; project work</span></dd></div>
+              <div class="nf-row nf-swatch" style="--i:12" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              </dl>
+            </div>
+            <div class="term-foot">
+              <pre class="ginkgo" aria-hidden="true" style="--i:12"></pre>
+              <div class="term-foot-text">
+              <p class="term-cmd" style="--i:13"><span class="term-prompt">clarence@pampanga ~ %</span> <span class="term-typed" style="--chars:13">cat story.txt</span></p>
+              <p class="term-out" style="--i:14">I’m a Computer Engineering student at Pampanga State University. I build web apps with Django and React, and desktop tools in Python.</p>
+              <p class="term-cmd" style="--i:15"><span class="term-prompt">clarence@pampanga ~ %</span> <span class="term-links"><a href="#contact">./contact.sh</a> <a href="https://github.com/clarencze" target="_blank" rel="noopener noreferrer">open github</a> <a href="assets/Clarence_Aquino_Resume.pdf" target="_blank" rel="noopener">open resume.pdf</a></span><span class="term-caret" aria-hidden="true"></span></p>
+              </div>
+            </div>
+            </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 03 · PROJECTS -->
+    <!-- 03 · HOW I WORK -->
+    <section id="process" class="section">
+      <div class="container">
+        <header class="section-head reveal">
+          <div>
+            <p class="section-path"><span class="accent">03</span> ~/process.md</p>
+            <h2 class="section-title">How I work</h2>
+          </div>
+          <p class="section-lede">How I take a project from a list of requirements to a working build.</p>
+        </header>
+
+        <ol class="flow" aria-label="Steps">
+          <svg class="flow-trace" aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 1000 40"><path d="M0 20H1000" pathLength="1"/></svg>
+          <li class="flow-step" style="--i:0">
+            <span class="flow-chip" aria-hidden="true"><span>01</span></span>
+            <code class="flow-cmd">$ scope</code>
+            <h3>Understand the problem</h3>
+            <p>I figure out who it’s for and what it needs to do.</p>
+          </li>
+          <li class="flow-step" style="--i:1">
+            <span class="flow-chip" aria-hidden="true"><span>02</span></span>
+            <code class="flow-cmd">$ plan</code>
+            <h3>Plan it</h3>
+            <p>I plan the data and the API before I build any screens.</p>
+          </li>
+          <li class="flow-step" style="--i:2">
+            <span class="flow-chip" aria-hidden="true"><span>03</span></span>
+            <code class="flow-cmd">$ build</code>
+            <h3>Build it step by step</h3>
+            <p>I build one feature at a time and make sure it works before moving on.</p>
+          </li>
+          <li class="flow-step" style="--i:3">
+            <span class="flow-chip" aria-hidden="true"><span>04</span></span>
+            <code class="flow-cmd">$ ship</code>
+            <h3>Test and ship</h3>
+            <p>I test it with real data, fix what breaks, then put it online.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 04 · PROJECTS -->
     <section id="projects" class="section">
       <div class="container">
         <header class="section-head reveal">
           <div>
-            <p class="section-path"><span class="accent">03</span> ~/projects/</p>
+            <p class="section-path"><span class="accent">04</span> ~/projects/</p>
             <h2 class="section-title">Selected work</h2>
           </div>
-          <p class="section-lede">A machine-learning resistor sorter, two full-stack web platforms and a DSP desktop app.</p>
         </header>
 
         <div id="project-grid" class="project-list"></div>
       </div>
     </section>
 
-    <!-- 04 · EXPERIENCE -->
+    <!-- 05 · STACK -->
+    <section id="skills" class="section">
+      <div class="container">
+        <header class="section-head reveal">
+          <div>
+            <p class="section-path"><span class="accent">05</span> ~/stack.json</p>
+            <h2 class="section-title">Tech stack</h2>
+          </div>
+          <p class="section-lede">28 tools I build with, grouped by layer.</p>
+        </header>
+
+        <div class="belts" aria-label="Tools">
+          <div class="belt" style="--dir:1">
+            <h3 class="belt-label"><span>01</span>Languages</h3>
+            <div class="belt-window">
+              <ul class="belt-track">
+                <li class="chip" style="--brand: #3776AB"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/python/python-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Python</li>
+                <li class="chip" style="--brand: #E76F00"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/java/java-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Java</li>
+                <li class="chip" style="--brand: #00599C"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/cplusplus/cplusplus-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>C++</li>
+                <li class="chip" style="--brand: #F7DF1E"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/javascript/javascript-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>JavaScript</li>
+                <li class="chip" style="--brand: #777BB4"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/php/php-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>PHP</li>
+              </ul>
+            </div>
+          </div>
+          <div class="belt" style="--dir:-1">
+            <h3 class="belt-label"><span>02</span>Web</h3>
+            <div class="belt-window">
+              <ul class="belt-track">
+                <li class="chip" style="--brand: #E34F26"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/html5/html5-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>HTML</li>
+                <li class="chip" style="--brand: #1572B6"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/css3/css3-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>CSS</li>
+                <li class="chip" style="--brand: #61DAFB"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/react/react-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>React</li>
+                <li class="chip" style="--brand: #42B883"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/vuejs/vuejs-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Vue.js</li>
+                <li class="chip" style="--brand: #06B6D4"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/tailwindcss/tailwindcss-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Tailwind CSS</li>
+              </ul>
+            </div>
+          </div>
+          <div class="belt" style="--dir:1">
+            <h3 class="belt-label"><span>03</span>Backend &amp; APIs</h3>
+            <div class="belt-window">
+              <ul class="belt-track">
+                <li class="chip tech-django"><span class="chip-logo"><span class="tech-mask" style="--logo: url('https://cdn.simpleicons.org/django')"></span></span>Django</li>
+                <li class="chip tech-generic" style="--brand: var(--accent)"><span class="chip-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3"/><path d="M9.5 12h5M12.5 10l2 2-2 2"/></svg></span>REST API</li>
+              </ul>
+            </div>
+          </div>
+          <div class="belt" style="--dir:-1">
+            <h3 class="belt-label"><span>04</span>Databases</h3>
+            <div class="belt-window">
+              <ul class="belt-track">
+                <li class="chip" style="--brand: #4479A1"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/mysql/mysql-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>MySQL</li>
+                <li class="chip" style="--brand: #4169E1"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/postgresql/postgresql-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>PostgreSQL</li>
+                <li class="chip" style="--brand: #0F80CC"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/sqlite/sqlite-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>SQLite</li>
+                <li class="chip" style="--brand: #FFCA28"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/firebase/firebase-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Firebase</li>
+              </ul>
+            </div>
+          </div>
+          <div class="belt" style="--dir:1">
+            <h3 class="belt-label"><span>05</span>Machine Learning</h3>
+            <div class="belt-window">
+              <ul class="belt-track">
+                <li class="chip" style="--brand: #FF6F00"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/tensorflow/tensorflow-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>TensorFlow</li>
+                <li class="chip" style="--brand: #EE4C2C"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/pytorch/pytorch-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>PyTorch</li>
+                <li class="chip" style="--brand: #3B47C2"><span class="chip-logo"><img src="https://cdn.simpleicons.org/edgeimpulse" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Edge Impulse</li>
+                <li class="chip" style="--brand: #4DABCF"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/numpy/numpy-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>NumPy</li>
+              </ul>
+            </div>
+          </div>
+          <div class="belt" style="--dir:-1">
+            <h3 class="belt-label"><span>06</span>Tools</h3>
+            <div class="belt-window">
+              <ul class="belt-track">
+                <li class="chip" style="--brand: #F05032"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/git/git-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Git</li>
+                <li class="chip tech-github"><span class="chip-logo"><span class="tech-mask" style="--logo: url('https://cdn.simpleicons.org/github')"></span></span>GitHub</li>
+                <li class="chip" style="--brand: #007ACC"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/vscode/vscode-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>VS Code</li>
+                <li class="chip" style="--brand: #2496ED"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/docker/docker-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Docker</li>
+                <li class="chip" style="--brand: #FB7A24"><span class="chip-logo"><img src="https://cdn.simpleicons.org/xampp" alt="" width="22" height="22" loading="lazy" decoding="async"></span>XAMPP</li>
+                <li class="chip" style="--brand: #FF6C37"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/postman/postman-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Postman</li>
+              </ul>
+            </div>
+          </div>
+          <div class="belt" style="--dir:1">
+            <h3 class="belt-label"><span>07</span>Embedded &amp; Hardware</h3>
+            <div class="belt-window">
+              <ul class="belt-track">
+                <li class="chip" style="--brand: #00979D"><span class="chip-logo"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@2.18.0/icons/arduino/arduino-original.svg" alt="" width="22" height="22" loading="lazy" decoding="async"></span>Arduino</li>
+                <li class="chip" style="--brand: #E7352C"><span class="chip-logo"><img src="https://cdn.simpleicons.org/espressif" alt="" width="22" height="22" loading="lazy" decoding="async"></span>ESP32</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 · EXPERIENCE -->
     <section id="experience" class="section">
       <div class="container">
         <header class="section-head reveal">
           <div>
-            <p class="section-path"><span class="accent">04</span> ~/experience.log</p>
+            <p class="section-path"><span class="accent">06</span> ~/experience.log</p>
             <h2 class="section-title">Experience</h2>
           </div>
         </header>
@@ -327,7 +436,7 @@
               </div>
               <h3>Full Stack Web Developer</h3>
               <p class="commit-org">Dakila Soft · Internship</p>
-              <p class="commit-desc">Developed an IoT platform with a Django backend and a Vue.js and Tailwind CSS frontend, and implemented the REST APIs that move data between them. Used Docker for consistent development environments and Git for team version control.</p>
+              <p class="commit-desc">Developed an IoT platform with a Django backend and a Vue.js and Tailwind CSS frontend, and implemented the REST APIs that move data between them, testing each endpoint in Postman to make sure it worked. Used Docker for consistent development environments and Git for team version control.</p>
               <ul class="chips small">
                 <li class="chip">Python</li>
                 <li class="chip">Django</li>
@@ -335,6 +444,7 @@
                 <li class="chip">Tailwind CSS</li>
                 <li class="chip">PostgreSQL</li>
                 <li class="chip">Docker</li>
+                <li class="chip">Postman</li>
                 <li class="chip">Git</li>
               </ul>
             </article>
@@ -343,7 +453,7 @@
       </div>
     </section>
 
-    <!-- 05 · CONTACT -->
+    <!-- 07 · CONTACT -->
     <section id="contact" class="section">
       <div class="container">
         <div class="window contact-card glow reveal">
@@ -354,7 +464,7 @@
 
           <div class="contact-body">
             <div class="contact-main">
-              <p class="section-path"><span class="accent">05</span> ~/contact.sh</p>
+              <p class="section-path"><span class="accent">07</span> ~/contact.sh</p>
               <h2 class="contact-big">
                 <span class="contact-big-line"><span class="mask-inner">Let’s</span></span>
                 <span class="contact-big-line"><span class="mask-inner contact-big-grad">connect.</span></span>
@@ -411,9 +521,14 @@
         <span>© 2026 Clarence Aquino</span>
         <a href="#hero">Back to top ↑</a>
       </div>
+      <!-- Big name across the bottom of the page -->
+      <div class="footer-wordmark reveal" aria-hidden="true"><span>RENZ</span></div>
     </footer>
   </main>
 
   <script src="js/main.js"></script>
+  <!-- 3D hero intro. Three.js comes from a CDN; if it fails to load, the hero just shows without the scene. -->
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" } }</script>
+  <script type="module" src="js/hero3d.js"></script>
 </body>
 </html>

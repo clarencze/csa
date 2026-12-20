@@ -92,6 +92,7 @@ const mailLink = document.querySelector('#contact a[href^="mailto:"]');
 const projects = [
   {
     slug: "resisorter",
+    glow: "#3DDC97",
     tagline: "ESP32-CAM sorter with an on-device ML model",
     short: "ResiSorter",
     title: "ResiSorter: AI-Integrated Resistor Sorter",
@@ -110,11 +111,12 @@ const projects = [
   },
   {
     slug: "iot-platform",
+    glow: "#4F8BFF",
     tagline: "IoT platform for devices, automation rules and commands",
     short: "DakilaIoT",
     title: "DakilaIoT Control Center",
-    desc: "An IoT platform for registering devices, tracking certificates, setting automation rules and sending commands. Built during my internship with a Django backend and a Vue.js and Tailwind CSS frontend. I implemented the REST APIs between the two, and the team used Docker for consistent development environments and Git for version control.",
-    lang: ["Python", "Django", "Vue.js", "Tailwind CSS", "PostgreSQL", "Docker"],
+    desc: "An IoT platform for registering devices, tracking certificates, setting automation rules and sending commands. Built during my internship with a Django backend and a Vue.js and Tailwind CSS frontend. I implemented the REST APIs between the two and tested each endpoint in Postman to make sure it worked. The team used Docker for consistent development environments and Git for version control.",
+    lang: ["Python", "Django", "Vue.js", "Tailwind CSS", "PostgreSQL", "Docker", "Postman"],
     meta: [
       ["Role", "Full-Stack Developer"],
       ["Date", "Aug 2026"],
@@ -128,6 +130,7 @@ const projects = [
   },
   {
     slug: "jewelry-finds",
+    glow: "#E8B04B",
     tagline: "Luxury jewelry marketplace, live on Vercel",
     short: "Jewelry Finds",
     title: "Jewelry Finds by CSA",
@@ -148,6 +151,7 @@ const projects = [
   },
   {
     slug: "dsp-simulator",
+    glow: "#A66BFF",
     tagline: "Real-time signal simulator for the desktop",
     short: "DSP App",
     title: "Digital Signal Processing Application",
@@ -172,7 +176,7 @@ const projects = [
    PROJECT GRID
    ========================================================= */
 const projectListEl = document.getElementById("project-grid");
-const canHoverPreview = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
 function externalLink(className, text, href) {
   const a = el("a", className, text);
@@ -182,164 +186,384 @@ function externalLink(className, text, href) {
   return a;
 }
 
-// Floating screenshot that follows the pointer over a row (mouse only).
-const previewEl = el("div", "project-preview");
-previewEl.setAttribute("aria-hidden", "true");
-const previewImg = el("img");
-previewImg.alt = "";
-previewEl.append(previewImg);
-document.body.append(previewEl);
-
-function movePreview(event) {
-  previewEl.style.transform = `translate3d(${event.clientX + 28}px, ${event.clientY - 90}px, 0)`;
-}
-
 function metaValue(project, label) {
   return project.meta.find(([key]) => key === label)?.[1];
 }
 
+// Each project is an open "spread": a fanned stack of screenshots on one side,
+// the details on the other. Sides alternate down the page.
 const projectRows = projects.map((project, index) => {
-  const row = el("article", "project-row");
-  row.id = `project-${project.slug}`;
-  const panelId = `project-panel-${project.slug}`;
+  const spread = el("article", "project-spread");
+  spread.id = `project-${project.slug}`;
+  if (project.glow) spread.style.setProperty("--glow", project.glow);
 
-  // Collapsed row: number, title + one-line summary, date, toggle
-  const head = el("button", "project-row-head");
-  head.type = "button";
-  head.setAttribute("aria-expanded", "false");
-  head.setAttribute("aria-controls", panelId);
-  const titleWrap = el("span", "row-title");
-  titleWrap.append(el("span", "row-name", project.title), el("span", "row-tagline", project.tagline));
-  const toggle = el("span", "row-toggle");
-  toggle.setAttribute("aria-hidden", "true");
-  head.append(
-    el("span", "row-index", pad(index + 1)),
-    titleWrap,
-    el("span", "row-meta", metaValue(project, "Date") || metaValue(project, "Platform") || ""),
-    toggle
-  );
-
-  // Expanded panel: description, details, tech, links and a screenshot
-  const panel = el("div", "project-panel");
-  panel.id = panelId;
-  panel.setAttribute("role", "region");
-  panel.setAttribute("aria-label", project.title);
-  panel.inert = true;
-  const inner = el("div", "project-panel-inner");
-  const grid = el("div", "project-panel-grid");
-
-  const info = el("div", "panel-info");
-  const meta = el("dl", "panel-meta");
-  project.meta.forEach(([label, value]) => {
-    const item = el("div");
-    item.append(el("dt", "", label), el("dd", "", value));
-    meta.append(item);
+  // Screenshot stack (up to 3 cards). Click opens the viewer.
+  const count = project.images.length;
+  const shots = el("button", "spread-shots");
+  shots.type = "button";
+  shots.setAttribute("aria-label", `Open ${count} screenshot${count > 1 ? "s" : ""} of ${project.title}`);
+  project.images.slice(0, 3).forEach((image, i) => {
+    const card = el("span", "shot");
+    card.style.setProperty("--n", i);
+    const img = el("img");
+    img.src = image.src;
+    img.alt = i === 0 ? `${project.title}: ${image.label}` : "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    if (i === 0) img.addEventListener("error", () => shots.classList.add("is-broken"));
+    card.append(img);
+    shots.append(card);
   });
-  const links = el("div", "panel-links");
+  shots.append(el("span", "shot-count", `${count} ${count > 1 ? "screens" : "screen"} ↗`));
+  shots.addEventListener("click", () => {
+    if (!shots.classList.contains("is-broken")) openLightbox(index, 0);
+  });
+
+  // Tilt the stack toward the pointer (mouse only)
+  if (finePointer) {
+    shots.addEventListener("pointermove", (event) => {
+      const r = shots.getBoundingClientRect();
+      const x = (event.clientX - r.left) / r.width - 0.5;
+      const y = (event.clientY - r.top) / r.height - 0.5;
+      shots.style.setProperty("--ry", `${(x * 10).toFixed(2)}deg`);
+      shots.style.setProperty("--rx", `${(-y * 8).toFixed(2)}deg`);
+    });
+    shots.addEventListener("pointerleave", () => {
+      shots.style.removeProperty("--ry");
+      shots.style.removeProperty("--rx");
+    });
+  }
+
+  // Details
+  const info = el("div", "spread-info");
+  const kicker = el("p", "spread-kicker");
+  kicker.append(
+    el("span", "accent", metaValue(project, "Role") || ""),
+    el("span", "", metaValue(project, "Date") || "")
+  );
+  const meta = el("dl", "spread-meta");
+  project.meta
+    .filter(([label]) => label !== "Role" && label !== "Date")
+    .forEach(([label, value]) => {
+      const item = el("div");
+      item.append(el("dt", "", label), el("dd", "", value));
+      meta.append(item);
+    });
+  const tags = el("ul", "spread-tags");
+  project.lang.forEach((tag) => tags.append(el("li", "", tag)));
+
+  const links = el("div", "spread-links");
   if (project.live) links.append(externalLink("btn btn-primary btn-sm", "Live demo ↗", project.live));
   if (project.github) links.append(externalLink("btn btn-sm", "Source ↗", project.github));
+  const viewBtn = el("button", "btn btn-sm", "View screenshots");
+  viewBtn.type = "button";
+  viewBtn.addEventListener("click", () => openLightbox(index, 0));
+  links.append(viewBtn);
+
   info.append(
-    el("p", "panel-desc", project.desc),
+    el("span", "spread-num", pad(index + 1)),
+    kicker,
+    el("h3", "spread-title", project.title),
+    el("p", "spread-desc", project.desc),
     meta,
-    el("p", "panel-tags", project.lang.join("  ·  "))
+    tags,
+    links
   );
-  if (links.children.length) info.append(links);
 
-  const count = project.images.length;
-  const shot = el("button", "panel-shot");
-  shot.type = "button";
-  shot.setAttribute("aria-label", `Open ${count} screenshot${count > 1 ? "s" : ""} of ${project.title}`);
-  const img = el("img");
-  img.src = project.images[0].src;
-  img.alt = `${project.title}: ${project.images[0].label}`;
-  img.loading = "lazy";
-  img.decoding = "async";
-  img.addEventListener("error", () => shot.classList.add("is-broken"));
-  shot.append(img, el("span", "panel-shot-count", `⧉ ${count} ${count > 1 ? "screens" : "screen"}`));
-  shot.addEventListener("click", () => {
-    if (!shot.classList.contains("is-broken")) openLightbox(index, 0);
-  });
-
-  // Previous / next navigation between projects
-  const nav = el("div", "panel-nav");
-  const prev = el("button", "panel-nav-btn", "← Previous");
-  prev.type = "button";
-  const counter = el("span", "panel-nav-count", `${pad(index + 1)} / ${pad(projects.length)}`);
-  const next = el("button", "panel-nav-btn", "Next project →");
-  next.type = "button";
-  prev.addEventListener("click", () => goToProject(index - 1, -1));
-  next.addEventListener("click", () => goToProject(index + 1, 1));
-  nav.append(prev, counter, next);
-
-  grid.append(info, shot);
-  inner.append(grid, nav);
-  panel.append(inner);
-  row.append(head, panel);
-  projectListEl.append(row);
-
-  head.addEventListener("click", () => {
-    if (row.classList.contains("is-open")) {
-      setRowOpen(row, false);
-      return;
-    }
-    const current = projectRows.findIndex((r) => r.classList.contains("is-open"));
-    switchTo(index, current === -1 || index > current ? 1 : -1, false);
-  });
-
-  if (canHoverPreview) {
-    head.addEventListener("pointerenter", (event) => {
-      if (row.classList.contains("is-open")) return;
-      previewImg.src = project.images[0].src;
-      movePreview(event);
-      previewEl.classList.add("is-visible");
-    });
-    head.addEventListener("pointermove", movePreview);
-    head.addEventListener("pointerleave", () => previewEl.classList.remove("is-visible"));
-  }
-  return row;
+  spread.append(shots, info);
+  projectListEl.append(spread);
+  return spread;
 });
 
-// One project open at a time. `dir` (1 forward, -1 back) sets which side content slides from.
-function setRowOpen(row, open, dir = 1) {
-  projectRows.forEach((other) => {
-    const isThis = other === row;
-    const shouldOpen = isThis && open;
-    if (shouldOpen) other.style.setProperty("--dir", dir);
-    other.classList.toggle("is-open", shouldOpen);
-    other.classList.remove("is-leaving");
-    other.querySelector(".project-row-head").setAttribute("aria-expanded", String(shouldOpen));
-    other.querySelector(".project-panel").inert = !shouldOpen;
-  });
-  if (open) previewEl.classList.remove("is-visible");
-}
+/* One project at a time: the spreads share one spot; tabs, arrows, keys and swipes switch them. */
+const projectNav = el("nav", "project-nav");
+projectNav.setAttribute("aria-label", "Projects");
+const prevBtn = el("button", "project-arrow", "←");
+prevBtn.type = "button";
+prevBtn.setAttribute("aria-label", "Previous project");
+const nextBtn = el("button", "project-arrow", "→");
+nextBtn.type = "button";
+nextBtn.setAttribute("aria-label", "Next project");
+const tabsEl = el("div", "project-tabs");
+const projectTabs = projects.map((project, i) => {
+  const tab = el("button", "project-tab");
+  tab.type = "button";
+  tab.style.setProperty("--glow", project.glow || "var(--accent)");
+  tab.append(el("span", "project-tab-num", pad(i + 1)), el("span", "project-tab-name", project.short));
+  tab.addEventListener("click", () => goToProject(i));
+  tabsEl.append(tab);
+  return tab;
+});
+projectNav.append(prevBtn, tabsEl, nextBtn);
+projectListEl.after(projectNav);
 
-// Slide the open project out, then open the target with its content sliding in.
-let switching = false;
-function switchTo(targetIndex, dir, scroll) {
-  if (switching) return;
-  const target = projectRows[targetIndex];
-  const current = projectRows.find((r) => r.classList.contains("is-open"));
-  const open = () => {
-    setRowOpen(target, true, dir);
-    if (scroll) {
-      // Wait for the previous panel to finish collapsing, or the target shifts mid-scroll.
-      setTimeout(() => target.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" }), reducedMotion.matches ? 0 : 480);
-    }
-    switching = false;
-  };
-  switching = true;
-  if (!current || current === target || reducedMotion.matches) {
-    open();
+let activeProject = 0;
+let stageSeen = false;
+let swapTimer;
+
+function showProject(index, instant = false) {
+  const count = projectRows.length;
+  index = (index + count) % count;
+  const previous = projectRows[activeProject];
+  const target = projectRows[index];
+  activeProject = index;
+
+  projectTabs.forEach((tab, i) => {
+    tab.classList.toggle("is-active", i === index);
+    tab.setAttribute("aria-current", i === index ? "true" : "false");
+  });
+
+  clearTimeout(swapTimer);
+  projectRows.forEach((row) => {
+    if (row !== previous && row !== target) row.classList.remove("is-active", "is-in");
+    row.inert = row !== target;
+  });
+  if (previous === target) {
+    target.classList.add("is-active");
+    if (stageSeen) target.classList.add("is-in");
     return;
   }
-  current.style.setProperty("--dir", dir);
-  current.classList.add("is-leaving");
-  setTimeout(open, 260);
+  // Old one swings out, then the new one swings in.
+  previous.classList.remove("is-in");
+  const bringIn = () => {
+    previous.classList.remove("is-active");
+    target.classList.add("is-active");
+    requestAnimationFrame(() => requestAnimationFrame(() => target.classList.add("is-in")));
+  };
+  if (instant || reducedMotion.matches) bringIn();
+  else swapTimer = setTimeout(bringIn, 320);
 }
 
-function goToProject(index, dir) {
+prevBtn.addEventListener("click", () => goToProject(activeProject - 1));
+nextBtn.addEventListener("click", () => goToProject(activeProject + 1));
+
+// Arrow keys while the projects section is on screen
+const projectsSection = document.getElementById("projects");
+let projectsInView = false;
+document.addEventListener("keydown", (event) => {
+  if (!projectsInView || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (document.querySelector("dialog[open]")) return;
+  if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  if (event.key === "ArrowRight") goToProject(activeProject + 1);
+  else if (event.key === "ArrowLeft") goToProject(activeProject - 1);
+});
+
+// Swipe on touch screens
+let swipeStart = null;
+projectListEl.addEventListener("pointerdown", (event) => {
+  if (event.pointerType !== "mouse") swipeStart = { x: event.clientX, y: event.clientY };
+});
+projectListEl.addEventListener("pointerup", (event) => {
+  if (!swipeStart || projectsPinned()) return;
+  const dx = event.clientX - swipeStart.x;
+  const dy = event.clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) showProject(activeProject + (dx < 0 ? 1 : -1));
+});
+projectListEl.addEventListener("pointercancel", () => { swipeStart = null; });
+
+/* Desktop: the section pins in place and each screen of scrolling moves one project.
+   Invisible snap points (one per project) make each step settle cleanly. */
+const pinQuery = window.matchMedia("(min-width: 900px) and (min-height: 640px)");
+const projectsPinned = () => projectsSection.classList.contains("is-pinned");
+projectsSection.style.setProperty("--project-count", projectRows.length);
+const snapPoints = projectRows.map((_, i) => {
+  const point = el("span", "project-snap");
+  point.setAttribute("aria-hidden", "true");
+  point.style.top = `${i * 100}vh`;
+  projectsSection.append(point);
+  return point;
+});
+
+function updatePin() {
+  projectsSection.classList.toggle("is-pinned", pinQuery.matches);
+  syncProjectToScroll();
+}
+
+function syncProjectToScroll() {
+  if (!projectsPinned()) return;
+  const offset = -projectsSection.getBoundingClientRect().top;
+  const index = Math.min(projectRows.length - 1, Math.max(0, Math.round(offset / window.innerHeight)));
+  if (index !== activeProject) showProject(index);
+}
+
+function goToProject(index) {
   const count = projectRows.length;
-  switchTo((index + count) % count, dir, true);
+  index = (index + count) % count;
+  if (!projectsPinned()) {
+    showProject(index);
+    return;
+  }
+  const top = projectsSection.getBoundingClientRect().top + window.scrollY + index * window.innerHeight;
+  if (reducedMotion.matches) window.scrollTo(0, top);
+  else glideTo(top);
+}
+
+let pinTicking = false;
+window.addEventListener("scroll", () => {
+  if (pinTicking) return;
+  pinTicking = true;
+  requestAnimationFrame(() => { pinTicking = false; syncProjectToScroll(); });
+}, { passive: true });
+pinQuery.addEventListener("change", updatePin);
+
+/* =========================================================
+   PAGED SCROLLING (desktop with a mouse or trackpad)
+   One wheel flick / key press = glide to the next stop.
+   Stops: each section (short ones centred under the top bar),
+   extra stops inside sections taller than the screen,
+   and one stop per pinned project.
+   ========================================================= */
+const pagedQuery = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 900px) and (min-height: 640px)");
+const pagingOn = () => pagedQuery.matches && !reducedMotion.matches;
+const topbarHeight = () => document.querySelector(".topbar")?.offsetHeight || 0;
+
+function scrollStops() {
+  const vh = window.innerHeight;
+  const bar = topbarHeight();
+  const avail = vh - bar;
+  const maxScroll = document.documentElement.scrollHeight - vh;
+  const stops = [0];
+  document.querySelectorAll("main > section, .site-footer").forEach((section) => {
+    const top = section.getBoundingClientRect().top + window.scrollY;
+    const height = section.offsetHeight;
+    if (section === projectsSection && projectsPinned()) {
+      projectRows.forEach((_, i) => stops.push(top + i * vh));
+      return;
+    }
+    if (height <= avail) {
+      stops.push(top - bar - (avail - height) / 2); // centred under the top bar
+      return;
+    }
+    // Taller than the screen: start at its top, step through, end with its bottom on screen.
+    const end = top + height - vh;
+    for (let y = top - bar; y < end - 40; y += avail * 0.85) stops.push(y);
+    stops.push(end);
+  });
+  stops.push(maxScroll);
+  return stops
+    .map((y) => Math.round(Math.min(maxScroll, Math.max(0, y))))
+    .sort((x, y) => x - y)
+    .reduce((list, y) => {
+      // Merge stops closer than 200px so every flick is a real move (the top of the page always stays).
+      const last = list[list.length - 1];
+      if (last === undefined) list.push(y);
+      else if (y - last >= 200) list.push(y);
+      else if (last !== 0) list[list.length - 1] = y;
+      return list;
+    }, []);
+}
+
+let gliding = false;
+let glideFrame = 0;
+let glideTarget = 0;
+const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const easeOutCubic = (t) => 1 - (1 - t) ** 3;
+
+function glideTo(target, done, minDuration = 0) {
+  cancelAnimationFrame(glideFrame);
+  const start = window.scrollY;
+  const distance = target - start;
+  glideTarget = target;
+  if (Math.abs(distance) < 2) { gliding = false; done?.(); return; }
+  // Already moving? Ease out from the current speed instead of starting slow again.
+  const ease = gliding ? easeOutCubic : easeInOutCubic;
+  const duration = Math.max(minDuration, Math.min(850, Math.max(520, 420 + Math.abs(distance) * 0.2)));
+  const root = document.documentElement;
+  root.style.scrollBehavior = "auto"; // our animation, not the CSS one
+  const began = performance.now();
+  gliding = true;
+  const step = (now) => {
+    const t = Math.min(1, (now - began) / duration);
+    window.scrollTo(0, start + distance * ease(t));
+    if (t < 1) {
+      glideFrame = requestAnimationFrame(step);
+    } else {
+      gliding = false;
+      root.style.scrollBehavior = "";
+      done?.();
+    }
+  };
+  glideFrame = requestAnimationFrame(step);
+}
+
+// Next stop from where we're heading (so quick repeated flicks chain), not where we are.
+function pageStep(dir) {
+  const stops = scrollStops();
+  const from = gliding ? glideTarget : window.scrollY;
+  const target = dir > 0 ? stops.find((s) => s > from + 8) : [...stops].reverse().find((s) => s < from - 8);
+  if (target === undefined) return false;
+  // The 3D hero intro (js/hero3d.js) plays its own zoom from the top, then jumps to `target`.
+  if (window.heroIntro?.intercept(dir, from, target)) return true;
+  glideTo(target);
+  return true;
+}
+
+// Tell a fresh swipe/notch apart from trackpad momentum. A swipe ramps up, peaks, then
+// coasts down. A rise only counts as a new swipe once the last one has started coasting;
+// a short pause or a change of direction always counts.
+let lastWheelTime = 0;
+let lastWheelSize = 0;
+let lastWheelDir = 0;
+let wheelPeaked = true;
+let lastStepTime = 0; // when the last wheel step started
+function isNewGesture(event) {
+  const now = performance.now();
+  const size = Math.abs(event.deltaY);
+  const dir = Math.sign(event.deltaY);
+  let fresh = now - lastWheelTime > 140 || dir !== lastWheelDir;
+  if (!fresh && size < lastWheelSize * 0.9) wheelPeaked = true; // coasting down
+  // A new swipe on top of momentum, but only once the last step has had time to land:
+  // momentum often surges mid-glide, and counting that as a swipe skipped a whole stop.
+  if (!fresh && wheelPeaked && size > lastWheelSize * 1.6 && size > 12 && now - lastStepTime > 650) fresh = true;
+  if (fresh) wheelPeaked = false;
+  lastWheelTime = now;
+  lastWheelSize = size;
+  lastWheelDir = dir;
+  return fresh;
+}
+
+function updatePaging() {
+  document.documentElement.classList.toggle("paged", pagingOn());
+}
+pagedQuery.addEventListener("change", updatePaging);
+updatePaging();
+
+window.addEventListener("wheel", (event) => {
+  if (!pagingOn() || event.ctrlKey) return;
+  if (Math.abs(event.deltaY) < Math.abs(event.deltaX)) return;
+  if (document.querySelector("dialog[open]") || document.body.classList.contains("no-scroll")) return;
+  event.preventDefault();
+  if (!event.deltaY) return;
+  if (isNewGesture(event) && pageStep(Math.sign(event.deltaY))) lastStepTime = performance.now();
+}, { passive: false });
+
+document.addEventListener("keydown", (event) => {
+  if (!pagingOn() || event.altKey || event.metaKey || event.ctrlKey) return;
+  if (document.querySelector("dialog[open]") || event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+  const down = event.key === "ArrowDown" || event.key === "PageDown" || (event.key === " " && !event.shiftKey);
+  const up = event.key === "ArrowUp" || event.key === "PageUp" || (event.key === " " && event.shiftKey);
+  if (!down && !up) return;
+  if (event.key === " " && event.target.closest?.("button, a")) return;
+  event.preventDefault();
+  pageStep(down ? 1 : -1);
+});
+
+showProject(0, true);
+updatePin();
+
+if (reducedMotion.matches || !("IntersectionObserver" in window)) {
+  stageSeen = true;
+  projectsInView = true;
+  projectRows[0].classList.add("is-in");
+} else {
+  new IntersectionObserver(([entry]) => {
+    projectsInView = entry.isIntersecting;
+    if (entry.isIntersecting && !stageSeen) {
+      stageSeen = true;
+      projectRows[activeProject].classList.add("is-in");
+    }
+  }, { threshold: 0.2 }).observe(projectListEl);
 }
 
 /* =========================================================
@@ -572,7 +796,7 @@ document.querySelectorAll(".reveal").forEach((node, i) => {
   let frame = null;
   function onScroll() {
     frame = null;
-    if (reducedMotion.matches || !hero) return;
+    if (reducedMotion.matches || !hero || hero.classList.contains("has-3d")) return;
     const p = Math.min(1, window.scrollY / Math.max(1, hero.offsetHeight));
     heroName.style.translate = `0 ${(p * 140).toFixed(1)}px`;
     heroName.style.opacity = (1 - p * 0.75).toFixed(3);
@@ -678,7 +902,7 @@ document.querySelectorAll(".reveal").forEach((node, i) => {
   }
 
   // 3. Lists that build themselves.
-  const lists = [...document.querySelectorAll(".stack-list, .project-list")];
+  const lists = [...document.querySelectorAll(".stack-list")];
   lists.forEach((list) => {
     list.classList.add("build");
     [...list.children].forEach((row, i) => row.style.setProperty("--d", i * 90));
@@ -740,43 +964,6 @@ function tickClock() {
 tickClock();
 setInterval(tickClock, 30000);
 
-/* =========================================================
-   TERMINAL INTRO
-   ========================================================= */
-async function runTerminal() {
-  const lines = [...document.querySelectorAll("#terminal-body .t-line")];
-  if (reducedMotion.matches) {
-    lines.forEach((line) => line.classList.add("is-shown"));
-    return;
-  }
-
-  const typed = lines.map((line) => {
-    const cmd = line.querySelector(".t-cmd");
-    if (cmd) {
-      cmd.dataset.text = cmd.textContent;
-      cmd.textContent = "";
-    }
-    return cmd;
-  });
-
-  await wait(500);
-  for (let i = 0; i < lines.length; i += 1) {
-    const cmd = typed[i];
-    lines[i].classList.add("is-shown");
-    if (cmd) {
-      cmd.classList.add("is-typing");
-      for (const char of cmd.dataset.text) {
-        cmd.textContent += char;
-        await wait(38 + Math.random() * 55);
-      }
-      await wait(260);
-      cmd.classList.remove("is-typing");
-    } else {
-      await wait(110);
-    }
-  }
-}
-bootDone.then(runTerminal);
 
 /* =========================================================
    DOCK: macOS-style magnification
@@ -808,10 +995,17 @@ function initDock() {
 initDock();
 
 /* =========================================================
-   THEME (circle reveal from the toggle button)
+   THEME TRANSITIONS
+   To light: the dark page is pulled away tile by tile, starting near
+   the toggle button, and each piece shrinks and drops as it goes.
+   To dark: blobs of dark are thrown at the page and splat until it is
+   covered.
+   Both use the browser's page snapshots (View Transitions) with a mask
+   made of many layers that we resize every frame.
    ========================================================= */
 const themeToggleBtn = document.getElementById("theme-toggle");
 const themeText = document.getElementById("mode-text");
+let themeAnimating = false;
 
 function applyTheme(isDark) {
   htmlEl.classList.toggle("dark", isDark);
@@ -820,44 +1014,152 @@ function applyTheme(isDark) {
   themeToggleBtn.setAttribute("aria-label", isDark ? "Switch to light mode" : "Switch to dark mode");
 }
 
+const clamp01 = (t) => Math.min(1, Math.max(0, t));
+const easeInBack = (t) => 2.4 * t * t * t - 1.4 * t * t;      // pulls back a touch, then goes
+const easeOutBack = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2; // lands with a small overshoot
+
+// To light: one mask layer per tile. A tile at full size keeps that patch of dark visible.
+function buildPeel(origin) {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const size = Math.max(90, Math.round(Math.min(w, h) / 7)); // tile size
+  const cols = Math.ceil(w / size);
+  const rows = Math.ceil(h / size);
+  const ox = origin.x;
+  const oy = origin.y;
+  const far = Math.hypot(Math.max(ox, w - ox), Math.max(oy, h - oy));
+  const tiles = [];
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const cx = c * size + size / 2;
+      const cy = r * size + size / 2;
+      // Pieces near the button go first, with a little randomness so it feels hand-picked.
+      const delay = (Math.hypot(cx - ox, cy - oy) / far) * 520 + Math.random() * 180;
+      tiles.push({ cx, cy, delay, drop: 30 + Math.random() * 50 });
+    }
+  }
+  const dur = 380;
+  return {
+    total: Math.max(...tiles.map((t) => t.delay)) + dur,
+    layers: tiles.length,
+    image: "linear-gradient(#000 0 0)",
+    frame(time) {
+      const sizes = [];
+      const positions = [];
+      for (const t of tiles) {
+        const p = clamp01((time - t.delay) / dur);
+        const gone = Math.max(0, easeInBack(p));                 // 0 = still there, 1 = removed
+        const s = (size + 2) * (1 - gone);                       // +2 hides hairline seams
+        const y = t.cy + t.drop * gone;                          // falls only as it shrinks
+        sizes.push(`${s.toFixed(1)}px ${s.toFixed(1)}px`);
+        positions.push(`${(t.cx - s / 2).toFixed(1)}px ${(y - s / 2).toFixed(1)}px`);
+      }
+      return { sizes, positions };
+    },
+  };
+}
+
+// To dark: one mask layer per blob (a splat plus a few droplets), and one final cover.
+function buildSplats() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const cols = w > h ? 4 : 2;
+  const rows = w > h ? 3 : 4;
+  const cw = w / cols;
+  const ch = h / rows;
+  const radius = Math.hypot(cw, ch) * 0.78; // big enough that neighbours overlap
+  const throws = [];
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      throws.push({
+        x: (c + 0.5 + (Math.random() - 0.5) * 0.4) * cw,
+        y: (r + 0.5 + (Math.random() - 0.5) * 0.4) * ch,
+      });
+    }
+  }
+  throws.sort(() => Math.random() - 0.5);
+
+  const blobs = [];
+  const dur = 300;
+  throws.forEach((t, i) => {
+    const delay = i * (560 / throws.length) + Math.random() * 60;
+    blobs.push({ x: t.x, y: t.y, r: radius * (0.85 + Math.random() * 0.25), delay, dur });
+    // Droplets flung around the splat, arriving a moment later
+    const drops = 3 + Math.floor(Math.random() * 3);
+    for (let d = 0; d < drops; d += 1) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = radius * (0.95 + Math.random() * 0.5);
+      blobs.push({
+        x: t.x + Math.cos(angle) * dist,
+        y: t.y + Math.sin(angle) * dist,
+        r: radius * (0.07 + Math.random() * 0.1),
+        delay: delay + 90 + Math.random() * 80,
+        dur: 220,
+      });
+    }
+  });
+  const total = Math.max(...blobs.map((b) => b.delay + b.dur));
+  return {
+    total: total + 60,
+    layers: blobs.length + 1,
+    image: blobs.map(() => "radial-gradient(closest-side, #000 calc(100% - 1.5px), #0000 100%)").concat("linear-gradient(#000 0 0)").join(", "),
+    frame(time) {
+      const sizes = [];
+      const positions = [];
+      for (const b of blobs) {
+        const p = clamp01((time - b.delay) / b.dur);
+        const d = 2 * b.r * Math.max(0, easeOutBack(p));
+        sizes.push(`${d.toFixed(1)}px ${d.toFixed(1)}px`);
+        positions.push(`${(b.x - d / 2).toFixed(1)}px ${(b.y - d / 2).toFixed(1)}px`);
+      }
+      // Safety cover at the very end, so no light speck is left behind
+      sizes.push(time >= total ? "100% 100%" : "0px 0px");
+      positions.push("0 0");
+      return { sizes, positions };
+    },
+  };
+}
+
+function setMask(plan, time) {
+  const { sizes, positions } = plan.frame(time);
+  htmlEl.style.setProperty("--vt-ms", sizes.join(", "));
+  htmlEl.style.setProperty("--vt-mp", positions.join(", "));
+}
+
 function toggleTheme(origin = themeToggleBtn) {
   const toDark = !htmlEl.classList.contains("dark");
   if (!document.startViewTransition || reducedMotion.matches) {
     applyTheme(toDark);
     return;
   }
+  if (themeAnimating) return;
+  themeAnimating = true;
 
-  // To dark: the dark page wraps outward from the button.
-  // To light: the dark page unwraps toward the top-right corner, so the
-  // light page sweeps in from the bottom-left.
-  let x;
-  let y;
-  if (toDark) {
-    const rect = origin.getBoundingClientRect();
-    x = rect.left + rect.width / 2;
-    y = rect.top + rect.height / 2;
-  } else {
-    x = window.innerWidth;
-    y = 0;
-  }
-  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-
-  const small = `circle(0px at ${x}px ${y}px)`;
-  const full = `circle(${radius}px at ${x}px ${y}px)`;
-  htmlEl.classList.toggle("theme-unwrap", !toDark);
+  const rect = origin.getBoundingClientRect();
+  const plan = toDark ? buildSplats() : buildPeel({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+  const image = plan.image.includes(",") ? plan.image : Array(plan.layers).fill(plan.image).join(", ");
+  htmlEl.style.setProperty("--vt-mi", image);
+  setMask(plan, 0);
+  htmlEl.classList.add(toDark ? "theme-splat" : "theme-peel");
 
   const transition = document.startViewTransition(() => applyTheme(toDark));
   transition.ready.then(() => {
-    htmlEl.animate(
-      { clipPath: toDark ? [small, full] : [full, small] },
-      {
-        duration: 560,
-        easing: toDark ? "cubic-bezier(.2, .7, .2, 1)" : "cubic-bezier(.6, 0, .8, .3)",
-        pseudoElement: toDark ? "::view-transition-new(root)" : "::view-transition-old(root)",
-      }
-    );
+    // Keep the snapshots on screen for as long as the effect runs.
+    htmlEl.animate({ opacity: [1, 1] }, { duration: plan.total + 40, pseudoElement: "::view-transition-new(root)" });
+    const start = performance.now();
+    const tick = (now) => {
+      const time = now - start;
+      setMask(plan, time);
+      if (time < plan.total) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }).catch(() => {});
+
+  transition.finished.finally(() => {
+    htmlEl.classList.remove("theme-splat", "theme-peel");
+    ["--vt-mi", "--vt-ms", "--vt-mp"].forEach((name) => htmlEl.style.removeProperty(name));
+    themeAnimating = false;
   });
-  transition.finished.finally(() => htmlEl.classList.remove("theme-unwrap"));
 }
 
 applyTheme(htmlEl.classList.contains("dark"));
@@ -883,8 +1185,9 @@ function scrollToTarget(selector) {
   const target = document.querySelector(selector);
   if (!target) return;
   target.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
-  if (target.classList.contains("project-row")) {
-    setRowOpen(target, true);
+  if (target.classList.contains("project-spread")) {
+    goToProject(projectRows.indexOf(target));
+    return;
     target.classList.add("is-targeted");
     setTimeout(() => target.classList.remove("is-targeted"), 1600);
   }
@@ -1024,3 +1327,276 @@ document.addEventListener("keydown", (event) => {
     openPalette();
   }
 });
+
+
+/* =========================================================
+   HOW I WORK: power up the trace when it comes into view
+   ========================================================= */
+(function initFlow() {
+  const flow = document.querySelector(".flow");
+  if (!flow) return;
+  if (reducedMotion.matches) { flow.classList.add("is-on"); return; }
+  new IntersectionObserver(([entry]) => {
+    flow.classList.toggle("is-on", entry.isIntersecting);
+  }, { threshold: 0.45 }).observe(flow);
+})();
+
+/* =========================================================
+   WHO I AM: profile card tilts toward the pointer
+   ========================================================= */
+(function initProfileCard() {
+  const card = document.querySelector(".profile-card");
+  if (!card || reducedMotion.matches || !finePointer) return;
+  card.addEventListener("pointermove", (event) => {
+    const r = card.getBoundingClientRect();
+    const x = (event.clientX - r.left) / r.width - 0.5;
+    const y = (event.clientY - r.top) / r.height - 0.5;
+    card.style.setProperty("--ry", `${(x * 14).toFixed(2)}deg`);
+    card.style.setProperty("--rx", `${(-y * 14).toFixed(2)}deg`);
+  });
+  card.addEventListener("pointerleave", () => {
+    card.style.setProperty("--ry", "0deg");
+    card.style.setProperty("--rx", "0deg");
+  });
+})();
+
+/* =========================================================
+   PROJECTS ENTRANCE: sheet slides over How I work
+   --cover goes 0 → 1 while the top of #projects rises through the screen;
+   How I work drifts down at half speed so it looks like it stays behind.
+   ========================================================= */
+(function initProjectsEntrance() {
+  const process = document.getElementById("process");
+  const projectsEl = document.getElementById("projects");
+  const inner = process?.querySelector(".container");
+  if (!process || !projectsEl || !inner || reducedMotion.matches) return;
+  htmlEl.classList.add("stacking");
+  let frame = 0;
+  // Where How I work sits "at rest" (same rule as the paged scroll stops): nothing
+  // recedes until you scroll past that point toward Projects.
+  function restY() {
+    const vh = window.innerHeight, bar = topbarHeight(), avail = vh - bar;
+    const top = process.getBoundingClientRect().top + window.scrollY;
+    const h = process.offsetHeight;
+    return h <= avail ? top - bar - (avail - h) / 2 : top + h - vh;
+  }
+  function update() {
+    frame = 0;
+    const end = projectsEl.getBoundingClientRect().top + window.scrollY;
+    // 120px of slack past the stop: browsers (Safari especially) can settle a few dozen px off it,
+    // and that must not start the blur.
+    const start = Math.max(restY(), end - window.innerHeight) + 120;
+    const past = window.scrollY - start;
+    const p = end - start > 40 ? Math.min(1, Math.max(0, past / (end - start))) : 0;
+    htmlEl.style.setProperty("--cover", p.toFixed(3));
+    inner.style.translate = p > 0 && p < 1 ? `0 ${(past * 0.5).toFixed(1)}px` : "";
+  }
+  window.addEventListener("scroll", () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true });
+  window.addEventListener("resize", update);
+  update();
+})();
+
+/* =========================================================
+   WHO I AM: print the terminal when it comes into view; live "uptime"
+   ========================================================= */
+(function initWhoami() {
+  const term = document.querySelector(".term");
+  if (!term) return;
+  const up = term.querySelector("[data-uptime]");
+  if (up) {
+    const [y, m] = up.dataset.uptime.split("-").map(Number);
+    const now = new Date();
+    const months = (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m);
+    if (months > 0) up.textContent = `${Math.floor(months / 12)}y ${months % 12}m (since Aug 2023)`;
+  }
+  if (reducedMotion.matches) { term.classList.add("is-on"); return; }
+  // The terminal builds itself: the window opens, the title bar draws, then the lines print.
+  // The hero intro holds it while the heading flies in from the monitor, then builds it.
+  let held = false, built = false, timer = 0;
+  const build = () => {
+    held = false;
+    built = true;
+    clearTimeout(timer);
+    term.classList.remove("is-pending", "is-build", "is-on", "is-instant");
+    void term.offsetWidth;
+    term.classList.add("is-build");
+    timer = setTimeout(() => term.classList.add("is-on"), 650);
+  };
+  window.whoamiTerm = {
+    hold() {
+      held = true;
+      built = false;
+      clearTimeout(timer);
+      term.classList.remove("is-build", "is-on");
+      term.classList.add("is-pending");
+    },
+    build,
+    // already printed, no animation (the intro shows it finished on the monitor first)
+    show() {
+      held = false;
+      built = true;
+      clearTimeout(timer);
+      term.classList.remove("is-pending", "is-build");
+      term.classList.add("is-on", "is-instant");
+    },
+    // back to unbuilt; it builds again the next time it comes into view
+    reset() {
+      held = false;
+      built = false;
+      clearTimeout(timer);
+      term.classList.remove("is-pending", "is-build", "is-on", "is-instant");
+    },
+  };
+  const io = new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting && !held && !built) build();
+  }, { threshold: 0.35 });
+  io.observe(term);
+})();
+
+/* Who I am: size the terminal's text to fill the room between the heading and the
+   dock (largest that fits, capped by the window's width). Phones keep the CSS size. */
+(function initTermFit() {
+  const section = document.getElementById("about");
+  const term = section?.querySelector(".term");
+  const head = section?.querySelector(".section-head");
+  if (!term || !head) return;
+  const MIN = 10.5, MAX = 22;
+  const widthCap = () => {
+    const w = window.innerWidth, h = window.innerHeight;
+    return w * (w <= 1100 && h >= w ? 0.021 : 0.0135); // tablets in portrait can go bigger
+  };
+  function fit() {
+    term.style.fontSize = "";
+    if (window.innerWidth <= 700) return;
+    const cs = getComputedStyle(section);
+    const avail = window.innerHeight - topbarHeight() - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    let size = Math.max(MIN, Math.min(widthCap(), MAX));
+    for (let i = 0; i < 4; i += 1) {
+      term.style.fontSize = `${size.toFixed(2)}px`;
+      const room = avail - (term.getBoundingClientRect().top - head.getBoundingClientRect().top) - 4;
+      const h = term.offsetHeight;
+      if (h <= room || size <= MIN) break;
+      size = Math.max(MIN, (size * room) / h - 0.1);
+    }
+  }
+  let queued = false;
+  window.addEventListener("resize", () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; fit(); });
+  });
+  document.fonts?.ready.then(fit);
+  fit();
+})();
+
+/* =========================================================
+   TECH STACK: endless belts. Copy each row's chips until one set is wider than
+   the row, then double it so translateX(-50%) loops without a seam.
+   ========================================================= */
+(function initBelts() {
+  if (reducedMotion.matches) return;
+  document.querySelectorAll(".belt").forEach((belt) => {
+    const track = belt.querySelector(".belt-track");
+    const win = belt.querySelector(".belt-window");
+    const originals = [...track.children];
+    const copy = () => originals.forEach((li) => {
+      const c = li.cloneNode(true);
+      c.setAttribute("aria-hidden", "true");
+      track.appendChild(c);
+    });
+    let guard = 0;
+    while (track.scrollWidth < win.clientWidth + 40 && guard++ < 12) copy();
+    const set = [...track.children];
+    set.forEach((li) => {
+      const c = li.cloneNode(true);
+      c.setAttribute("aria-hidden", "true");
+      track.appendChild(c);
+    });
+    // same speed for every row (about 45px a second)
+    belt.style.setProperty("--dur", `${(track.scrollWidth / 2 / 45).toFixed(1)}s`);
+    belt.classList.add("is-looping");
+  });
+})();
+
+/* =========================================================
+   WHO I AM: a little ASCII scene at the bottom right of the terminal: a small
+   house with a smoking chimney, a golden ginkgo tree shedding
+   petals that pile up (and slowly clear), and rocks. About 9 frames a second,
+   only while the terminal is on screen.
+   ========================================================= */
+(function initGinkgo() {
+  const pre = document.querySelector(".ginkgo");
+  if (!pre) return;
+  const W = 40, H = 10, GROUND = H - 1, CX = 19.5; // CX: canopy centre column
+  const LEAF = ["@", "%", "&", "*", "#"];
+  const FALL = ["*", ",", "'", "`", "."];
+  const rand = (n) => Math.floor(Math.random() * n);
+  const tone = () => `l${1 + rand(4)}`;
+
+  const canopy = [];
+  for (let y = 0; y <= 4; y++) for (let x = 0; x < W; x++) {
+    const dx = (x - CX) / 9.2, dy = (y - 2.1) / 2.6;
+    if (dx * dx + dy * dy <= 1 && !(y === 4 && Math.abs(x - CX) < 2)) canopy.push({ x, y, c: LEAF[rand(5)], t: tone() });
+  }
+  // fixed pieces: [row, column, text, class]
+  const fixed = [
+    // trunk
+    [4, 18, "\\", "bark"], [4, 21, "/", "bark"], [5, 19, "\\", "bark"], [5, 20, "|", "bark"],
+    [6, 20, "|", "bark"], [7, 20, "|", "bark"], [8, 19, "/", "bark"], [8, 20, "|", "bark"], [8, 21, "\\", "bark"],
+    // house
+    [4, 5, "_", "house"], [5, 3, "/\\|", "roof"], [6, 2, "/  \\", "roof"], [7, 1, "/____\\", "roof"],
+    [8, 1, "|", "house"], [8, 2, "[]", "win"], [8, 4, "n", "house"], [8, 5, "|", "house"],
+    // rocks and grass
+    [7, 31, "__", "rock"], [8, 30, "(__)", "rock"], [8, 34, "_", "rock"], [8, 36, "o", "rock"],
+    [8, 10, ",", "grass"], [8, 13, "'", "grass"], [8, 26, ",", "grass"], [8, 38, ".", "grass"],
+  ];
+  let falling = [];
+  let smoke = [];
+  const pile = new Map();
+
+  const esc = (c) => c.replace(/&/g, "&amp;");
+  function draw() {
+    const grid = Array.from({ length: H }, () => Array(W).fill(" "));
+    for (let x = 0; x < W; x++) grid[GROUND][x] = `<span class="soil">_</span>`;
+    for (const [y, x, text, cls] of fixed) [...text].forEach((ch, i) => { grid[y][x + i] = `<span class="${cls}">${esc(ch)}</span>`; });
+    for (const l of canopy) grid[l.y][l.x] = `<span class="${l.t}">${esc(l.c)}</span>`;
+    for (const [x, p] of pile) grid[GROUND][x] = `<span class="${p.t}">${esc(p.c)}</span>`;
+    for (const s of smoke) { const y = Math.round(s.y), x = Math.round(s.x); if (y >= 0 && x >= 0 && x < W && grid[y][x] === " ") grid[y][x] = `<span class="smoke">${s.c}</span>`; }
+    for (const f of falling) {
+      const x = Math.round(f.x), y = Math.round(f.y);
+      if (y >= 0 && y < GROUND && x >= 0 && x < W) grid[y][x] = `<span class="${f.t}">${FALL[f.spin % FALL.length]}</span>`;
+    }
+    pre.innerHTML = grid.map((r) => r.join("")).join("\n");
+  }
+
+  function step() {
+    for (let i = 0; i < 3; i++) { const l = canopy[rand(canopy.length)]; l.c = LEAF[rand(5)]; l.t = tone(); }
+    if (falling.length < 6 && Math.random() < 0.4) {
+      const from = canopy.filter((l) => l.y >= 3);
+      const l = from[rand(from.length)];
+      falling.push({ x: l.x, y: l.y + 1, x0: l.x, t: l.t, spin: rand(5), phase: Math.random() * 6.28, vy: 0.28 + Math.random() * 0.2 });
+    }
+    falling = falling.filter((f) => {
+      f.y += f.vy;
+      f.phase += 0.55;
+      f.x = Math.max(0, Math.min(W - 1, f.x0 + Math.sin(f.phase) * 1.6 + (f.y - 4) * 0.35 * Math.sign(f.x0 - CX)));
+      f.spin++;
+      if (f.y >= GROUND) { pile.set(Math.round(f.x), { c: ["*", "&", ",", "%"][rand(4)], t: f.t, age: 0 }); return false; }
+      return true;
+    });
+    for (const [x, p] of pile) if (++p.age > 90) pile.delete(x);
+    // chimney smoke drifts up and right
+    if (Math.random() < 0.3) smoke.push({ x: 5, y: 3, c: "~" });
+    smoke = smoke.filter((s) => { s.y -= 0.35; s.x += 0.25; s.c = s.y < 1.5 ? "." : s.y < 2.5 ? "~" : "~"; return s.y > -0.5; });
+    draw();
+  }
+
+  draw();
+  if (reducedMotion.matches) return;
+  let timer = 0;
+  const io = new IntersectionObserver(([e]) => {
+    clearInterval(timer);
+    if (e.isIntersecting) timer = setInterval(step, 110);
+  });
+  io.observe(pre);
+})();
