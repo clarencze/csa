@@ -1,15 +1,18 @@
 /* =========================================================
    HERO 3D INTRO  (ES module, loaded after main.js)
    A 3D engineer's desk in canvas.hero-3d (wood top, white legs, a whiteboard of
-   maths behind). An original masked hero (black suit, blue panels, red glowing
-   lines, white lenses) sits behind the monitor, which faces him, not you. The desk lamp is on in dark mode, off in light mode.
+   maths behind). A developer (dark hoodie, headphones, messy hair, black glasses) types
+   behind the monitor, which faces him, not you. Dark mode is a night setup (screen glow,
+   LEDs, lamp); light mode is plain daylight. The desk turns slightly with the mouse. When
+   the cursor comes close to him (or you tap him) he leans out, looks at you and nods.
 
    First scroll down from the top plays (time-based, not scroll-scrubbed):
      1. name + intro slide away; he peeks out from behind the monitor
      2. he shoots a web at YOUR screen (splat across the view)
      3. bang: the web snaps your view toward him; it drifts round to the monitor, then zooms in
      4. into the screen, which hands off to the Who I am section
-   Scrolling back up to the top plays it in reverse.
+   Scrolling back up to the top plays it in reverse. The View projects button plays the same
+   move, but his code gives way to a window of the projects and you land on that section.
 
    main.js's paged scrolling calls window.heroIntro.intercept(dir, from, target).
    Everything is built from primitives; no model files.
@@ -19,13 +22,25 @@ import * as THREE from "three";
 const hero = document.getElementById("hero");
 const canvas = hero?.querySelector(".hero-3d");
 const sceneBox = hero?.querySelector(".hero-scene");
-const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduce = document.documentElement.classList.contains("reduce-motion"); // set in <head>
 
 function webglOk() {
   try {
     const c = document.createElement("canvas");
     return !!(c.getContext("webgl2") || c.getContext("webgl"));
   } catch { return false; }
+}
+
+// Intel HD / UHD chips and software rendering (Iris, Arc, AMD, NVIDIA and Apple are fine).
+function isSlowGpu(gl) {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+  return /Intel.*\bU?HD Graphics|SwiftShader|Basic Render|llvmpipe/i.test(name);
+}
+// css/style.css drops the heaviest glass effects under html.lite.
+function goLite() {
+  document.documentElement.classList.add("lite");
+  try { localStorage.gfx = "lite"; } catch { /* private mode */ }
 }
 
 if (hero && canvas && sceneBox && webglOk()) init();
@@ -38,14 +53,20 @@ function init() {
   /* ---------- renderer / scene / camera ---------- */
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   // Capped: a full 2x canvas plus soft shadows was enough to crash Safari's tab.
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  // Integrated graphics get the light mode: same scene and moves, fewer pixels and shadow updates.
+  const lite = isSlowGpu(renderer.getContext()) || document.documentElement.classList.contains("lite");
+  if (lite) goLite();
+  let pixelRatio = Math.min(window.devicePixelRatio, lite ? 1 : 1.5);
+  renderer.setPixelRatio(pixelRatio);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  if (lite) renderer.shadowMap.autoUpdate = false; // render() refreshes it every few frames
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 60);
 
-  scene.add(new THREE.HemisphereLight(0xe4e9ff, 0x2a2430, 1.6));
+  const sky = new THREE.HemisphereLight(0xe4e9ff, 0x2a2430, 1.6);
+  scene.add(sky);
   const sun = new THREE.DirectionalLight(0xfff1de, 2.3);
   sun.position.set(-2.2, 4.5, 3.2);
   sun.castShadow = true;
@@ -100,6 +121,72 @@ function init() {
   floor.receiveShadow = true;
   scene.add(floor);
 
+  /* ---------- soft floor reflection (smaller and refreshed less often in light graphics mode) ----------
+     The scene is drawn once more from under the floor at low resolution; the floor
+     shows that picture blurred, fading out away from the desk. */
+  const mirror = makeMirror();
+  function makeMirror() {
+    const target = new THREE.WebGLRenderTarget(lite ? 400 : 640, lite ? 225 : 360, { type: THREE.HalfFloatType });
+    const cam = new THREE.PerspectiveCamera();
+    const toTex = new THREE.Matrix4();
+    const material = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: { map: { value: target.texture }, toTex: { value: toTex }, strength: { value: 0.3 } },
+      vertexShader: `uniform mat4 toTex; varying vec4 vUv4; varying vec2 vPos;
+        void main() { vec4 w = modelMatrix * vec4(position, 1.0); vPos = w.xz; vUv4 = toTex * w; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `uniform sampler2D map; uniform float strength; varying vec4 vUv4; varying vec2 vPos;
+        void main() {
+          vec2 uv = vUv4.xy / vUv4.w;
+          vec4 sum = vec4(0.0);
+          for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) sum += texture2D(map, uv + vec2(float(x) * 0.0016, float(y) * 0.0034));
+          sum /= 25.0;
+          float fade = 1.0 - smoothstep(0.5, 1.75, length(vPos * vec2(0.85, 1.0)));
+          gl_FragColor = vec4(sum.a > 0.001 ? sum.rgb / sum.a : vec3(0.0), sum.a * fade * strength);
+          #include <colorspace_fragment>
+        }`,
+    });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), material);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.y = 0.004;
+    scene.add(plane);
+    let tick = 0;
+    const seen = new THREE.Vector3();
+    const flip = new THREE.Vector3(1, -1, 1), dir = new THREE.Vector3(), up = new THREE.Vector3();
+    return {
+      setStrength(v) { material.uniforms.strength.value = v; },
+      update(on) {
+        plane.visible = false;
+        if (!on) return;
+        // Light mode: redraw when the view moves, otherwise only now and then
+        if (lite && tick++ % 8 && seen.distanceToSquared(camera.position) < 1e-5) { plane.visible = true; return; }
+        seen.copy(camera.position);
+        // the camera, mirrored through the floor
+        cam.position.copy(camera.position).multiply(flip);
+        camera.getWorldDirection(dir).multiply(flip);
+        up.set(0, 1, 0).applyQuaternion(camera.quaternion).multiply(flip);
+        cam.up.copy(up);
+        cam.lookAt(dir.add(cam.position));
+        cam.updateMatrixWorld(true);
+        cam.projectionMatrix.copy(camera.projectionMatrix);
+        cam.projectionMatrix.elements[8] *= -1; // mirrored left-right, so the off-centre framing flips too
+        cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+        toTex.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
+          .multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+        const auto = renderer.shadowMap.autoUpdate, wasFloor = floor.visible, wasPool = pool.visible;
+        renderer.shadowMap.autoUpdate = false;
+        floor.visible = pool.visible = false;
+        renderer.setRenderTarget(target);
+        renderer.clear();
+        renderer.render(scene, cam);
+        renderer.setRenderTarget(null);
+        renderer.shadowMap.autoUpdate = auto;
+        floor.visible = wasFloor; pool.visible = wasPool;
+        plane.visible = true;
+      },
+    };
+  }
+
   /* ---------- desk: light wood top on white legs, rotated for the 3/4 view ---------- */
   const desk = new THREE.Group();
   desk.rotation.y = -0.55;
@@ -115,7 +202,7 @@ function init() {
     mesh(rbox(0.045, 0.045, 0.72, 0.01), white, desk, x, 0.1, 0);
   }
 
-  /* monitor: screen faces -z (toward him); you see its silver back */
+  /* monitor: screen faces -z (toward him); you see its back (silver by day, graphite at night) */
   const silver = mat(0xd5d8de, 0.35, { metalness: 0.3 });
   const monX = 0.08, monZ = 0.1;
   mesh(rbox(0.3, 0.02, 0.2, 0.02), silver, desk, monX, 0.785, monZ);
@@ -131,6 +218,49 @@ function init() {
   screen.rotation.y = Math.PI;
   screen.position.z = -0.032; // in front of the bevelled body
   monitor.add(screen);
+  // a "</>" badge on the back that lights up at night
+  const badgeTex = canvasTex(256, 128);
+  {
+    const g = badgeTex.image.getContext("2d");
+    g.strokeStyle = "#fff"; g.lineWidth = 15; g.lineCap = g.lineJoin = "round";
+    g.beginPath();
+    g.moveTo(78, 28); g.lineTo(36, 64); g.lineTo(78, 100);
+    g.moveTo(178, 28); g.lineTo(220, 64); g.lineTo(178, 100);
+    g.moveTo(146, 20); g.lineTo(110, 108);
+    g.stroke();
+  }
+  const badgeMat = new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true, toneMapped: false });
+  const badge = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.1), badgeMat);
+  badge.position.set(0, 0.135, 0.032);
+  monitor.add(badge);
+
+  /* night setup: screen light on him, an LED strip under the desk's back edge, a halo behind
+     the whiteboard and a pool of light on the floor. applyTheme turns them on in dark mode. */
+  const screenLight = new THREE.PointLight(0x5f8dff, 0, 3.2, 1.5);
+  screenLight.position.set(monX, 1.14, monZ - 0.34);
+  desk.add(screenLight);
+  const stripMat = new THREE.MeshBasicMaterial({ color: 0x8f7bff, toneMapped: false });
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.012, 0.012), stripMat);
+  strip.position.set(0, 0.725, -0.41);
+  desk.add(strip);
+  const stripLight = new THREE.PointLight(0x7a5cff, 0, 2.6, 1.4);
+  stripLight.position.set(0, 0.55, -0.55);
+  desk.add(stripLight);
+  const softGlow = (inner, outer) => {
+    const t = canvasTex(256, 256), g = t.image.getContext("2d");
+    const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grad.addColorStop(0, inner); grad.addColorStop(0.45, outer); grad.addColorStop(1, "rgba(40,50,160,0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
+    return new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false });
+  };
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.9, 2.9), softGlow("rgba(112,104,255,.55)", "rgba(74,82,230,.2)"));
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(0, 0.002, -0.25);
+  desk.add(pool);
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.9), softGlow("rgba(96,130,255,.85)", "rgba(96,92,255,.34)"));
+  halo.position.set(0.05, 1.36, -1.5);
+  desk.add(halo);
+  const nightParts = [strip, pool, halo];
 
   // keyboard + mouse (his side)
   mesh(rbox(0.46, 0.02, 0.15, 0.015), white, desk, 0.04, 0.785, -0.24);
@@ -272,54 +402,44 @@ function init() {
     leg.rotation.y = -a;
   }
 
-  /* ---------- the hero: original masked design, seated, facing the monitor (+z) ----------
-     Black woven suit (fabric normal map + cloth sheen), blue rubber panels, red glowing
-     lines, white lenses and chip emblem. Gloves with fingers, wrist web-shooters. */
-  const SUIT = 0x15161b;    // black
-  const PANEL = 0x1d3f9e;   // blue
-  const LINE = 0xff2f45;    // red glow
-  function fabricNormalMap() {
-    // Height field of tiny raised hexagons with grooves, turned into a normal map.
-    const N = 256, hgt = new Float32Array(N * N);
-    const s = 16, hx = s * Math.sqrt(3);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const row = Math.round(y / (s * 1.5));
-      const cx = Math.round((x - (row % 2) * hx / 2) / hx) * hx + (row % 2) * hx / 2;
-      const cy = row * s * 1.5;
-      const d = Math.hypot(x - cx, y - cy) / s;
-      hgt[y * N + x] = Math.max(0, 1 - Math.max(0, d - 0.55) * 4);
-    }
-    const c = document.createElement("canvas");
+  /* ---------- the developer: dark hoodie, headphones, messy hair, black glasses.
+     Seated, facing the monitor (+z). Skin and cloth are plain colours; the hoodie has a
+     soft cloth edge (sheen) and a fine knit. ---------- */
+  function knitNormalMap() {
+    // Rows of tiny stitches as a normal map
+    const N = 64, c = document.createElement("canvas");
     c.width = c.height = N;
     const g = c.getContext("2d"), img = g.createImageData(N, N);
-    const at = (x, y) => hgt[((y + N) % N) * N + ((x + N) % N)];
+    const hgt = (x, y) => Math.abs(Math.sin((x / N) * Math.PI * 8)) * 0.7 + Math.abs(Math.sin(((y + Math.abs(((x / N) * 8) % 1 - 0.5) * 8) / N) * Math.PI * 8)) * 0.5;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const dx = (at(x + 1, y) - at(x - 1, y)) * 1.6, dy = (at(x, y + 1) - at(x, y - 1)) * 1.6;
-      const len = Math.hypot(dx, dy, 1), i = (y * N + x) * 4;
-      img.data[i] = (-dx / len * 0.5 + 0.5) * 255;
-      img.data[i + 1] = (-dy / len * 0.5 + 0.5) * 255;
-      img.data[i + 2] = (1 / len * 0.5 + 0.5) * 255;
-      img.data[i + 3] = 255;
+      const dx = hgt(x + 1, y) - hgt(x - 1, y), dy = hgt(x, y + 1) - hgt(x, y - 1);
+      const len = Math.hypot(dx, dy, 1);
+      img.data.set([(-dx / len * 0.5 + 0.5) * 255, (-dy / len * 0.5 + 0.5) * 255, (1 / len * 0.5 + 0.5) * 255, 255], (y * N + x) * 4);
     }
     g.putImageData(img, 0, 0);
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(12, 12);
+    t.repeat.set(9, 9);
     return t;
   }
-  const weave = fabricNormalMap();
-  const suit = new THREE.MeshPhysicalMaterial({
-    color: SUIT, roughness: 0.62, metalness: 0,
-    normalMap: weave, normalScale: new THREE.Vector2(0.4, 0.4),
-    sheen: 1, sheenRoughness: 0.45, sheenColor: new THREE.Color(0x3a4f78),
+  const hoodie = new THREE.MeshPhysicalMaterial({
+    color: 0x2a2d35, roughness: 0.88, side: THREE.DoubleSide,
+    normalMap: knitNormalMap(), normalScale: new THREE.Vector2(0.35, 0.35),
+    sheen: 1, sheenRoughness: 0.5, sheenColor: new THREE.Color(0x4a5468),
   });
-  const rubber = new THREE.MeshPhysicalMaterial({ color: PANEL, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.35 });
-  const accent = glow(LINE, 1.5);
-  const lensMat = new THREE.MeshPhysicalMaterial({ color: 0xf6f9ff, roughness: 0.15, clearcoat: 1, emissive: 0xeef4ff, emissiveIntensity: 0.45 });
-  const frameMat = new THREE.MeshPhysicalMaterial({ color: 0x1a1c22, roughness: 0.3, metalness: 0.6, clearcoat: 0.6 });
+  const ribbing = mat(0x1f2127, 0.9);
+  const denim = mat(0x262f42, 0.85);
+  const skin = mat(0xd69c74, 0.62);
+  const hairMat = mat(0x16120f, 0.55);
+  const black = new THREE.MeshPhysicalMaterial({ color: 0x0b0c0e, roughness: 0.25, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+  const graphite = mat(0x3b3e46, 0.4, { metalness: 0.4 });
+  const cushion = mat(0x17181c, 0.8);
+  const cord = mat(0xd9dce3, 0.7);
   const taper = (r1, r2, len, mat_, parent, x, y, z) => mesh(new THREE.CylinderGeometry(r1, r2, len, 20, 1), mat_, parent, x, y, z);
-  const blob = (r, sx, sy, sz, mat_, parent, x, y, z) => mesh(new THREE.SphereGeometry(r, 22, 16).scale(sx, sy, sz), mat_, parent, x, y, z);
-  const line = (pts, parent, r = 0.0035) => tube(pts, r, accent, parent);
+  const blob = (r, sx, sy, sz, mat_, parent, x, y, z) => mesh(new THREE.SphereGeometry(r, 24, 18).scale(sx, sy, sz), mat_, parent, x, y, z);
+  // Turned shape from a list of [radius, height]
+  const lathe = (profile, mat_, parent, x = 0, y = 0, z = 0) =>
+    mesh(new THREE.LatheGeometry(new THREE.SplineCurve(profile.map((p) => new THREE.Vector2(...p))).getPoints(26), 28), mat_, parent, x, y, z);
 
   const hero3 = new THREE.Group();
   hero3.position.set(CHAIR.x, 0, CHAIR.z + 0.04);
@@ -327,111 +447,191 @@ function init() {
   const hips = new THREE.Group();
   hips.position.y = 0.53;
   hero3.add(hips);
-  blob(0.1, 1.2, 0.72, 0.95, suit, hips, 0, 0, 0);
+  blob(0.105, 1.2, 0.72, 0.98, denim, hips, 0, 0, 0);
   for (const s of [-1, 1]) {
-    const x = s * 0.072;
-    const thigh = taper(0.048, 0.064, 0.34, suit, hips, x, 0.0, 0.17);
+    const x = s * 0.074;
+    const thigh = taper(0.055, 0.068, 0.34, denim, hips, x, 0, 0.17);
     thigh.rotation.x = Math.PI / 2;
-    blob(0.05, 0.95, 0.75, 1.9, suit, hips, x, 0.018, 0.16);
-    blob(0.047, 1, 1, 1, rubber, hips, x, -0.005, 0.345); // knee pad
-    taper(0.046, 0.034, 0.38, suit, hips, x, -0.21, 0.36);
-    blob(0.045, 0.9, 1.6, 1, suit, hips, x, -0.13, 0.338);
-    line([[x + s * 0.06, 0.0, 0.04], [x + s * 0.064, 0.0, 0.2], [x + s * 0.05, -0.02, 0.34], [x + s * 0.04, -0.2, 0.37], [x + s * 0.03, -0.36, 0.37]], hips);
-    blob(0.042, 0.95, 0.55, 1.75, suit, hips, x, -0.42, 0.395);
-    mesh(rbox(0.07, 0.012, 0.15, 0.006), rubber, hips, x, -0.445, 0.4);
+    blob(0.055, 1, 1, 1, denim, hips, x, -0.002, 0.345);
+    taper(0.053, 0.044, 0.36, denim, hips, x, -0.2, 0.355);
+    taper(0.046, 0.046, 0.03, denim, hips, x, -0.375, 0.355);      // turned-up hem
+    taper(0.03, 0.03, 0.05, cord, hips, x, -0.4, 0.355);            // sock
+    blob(0.044, 0.95, 0.72, 1.7, white, hips, x, -0.428, 0.39);     // sneaker
+    mesh(rbox(0.078, 0.018, 0.155, 0.008), cord, hips, x, -0.45, 0.392);
   }
 
   const spine = new THREE.Group();
   spine.position.y = 0.04;
   hips.add(spine);
-  taper(0.105, 0.09, 0.16, suit, spine, 0, 0.1, 0).scale.z = 0.82;
-  blob(0.13, 1.15, 0.95, 0.78, suit, spine, 0, 0.27, 0);
+  // Body of the hoodie: ribbed hem, loose middle, shoulders sloping into the neck
+  lathe([[0.112, -0.03], [0.118, -0.01], [0.114, 0.02]], ribbing, spine).scale.z = 0.84;
+  lathe([[0.112, 0.012], [0.136, 0.05], [0.14, 0.13], [0.142, 0.24], [0.146, 0.32], [0.128, 0.385], [0.082, 0.43], [0.05, 0.455]], hoodie, spine).scale.set(1.06, 1, 0.82);
+  mesh(rbox(0.15, 0.085, 0.02, 0.018), hoodie, spine, 0, 0.115, 0.108).rotation.x = 0.03; // front pocket
+  taper(0.043, 0.05, 0.1, skin, spine, 0, 0.475, 0.006); // neck
+  // The hood, down: a thick collar that opens at the front, and the bag of it on his back
+  const collar = mesh(new THREE.TorusGeometry(0.072, 0.026, 12, 36, Math.PI * 1.62), hoodie, spine, 0, 0.455, 0.004);
+  collar.rotation.set(Math.PI / 2 + 0.16, 0, Math.PI / 2 + Math.PI * 0.19);
+  collar.scale.set(1.08, 1, 1.1);
+  blob(0.085, 1.12, 0.8, 0.55, hoodie, spine, 0, 0.42, -0.085);
   for (const s of [-1, 1]) {
-    blob(0.06, 1, 0.75, 0.5, suit, spine, s * 0.055, 0.29, 0.07);       // pec
-    blob(0.06, 0.7, 1.4, 0.8, rubber, spine, s * 0.12, 0.2, -0.005);    // side panel
-    blob(0.055, 1.2, 0.7, 0.9, suit, spine, s * 0.085, 0.38, -0.01);    // trapezius
-    line([[s * 0.135, 0.36, 0.02], [s * 0.15, 0.27, 0.04], [s * 0.12, 0.14, 0.05], [s * 0.095, 0.04, 0.06]], spine);
+    tube([[s * 0.03, 0.435, 0.077], [s * 0.034, 0.39, 0.107], [s * 0.032, 0.33, 0.123], [s * 0.034, 0.275 + s * 0.01, 0.127]], 0.0034, cord, spine);
+    taper(0.0048, 0.0048, 0.016, graphite, spine, s * 0.034, 0.268 + s * 0.01, 0.127);
   }
-  mesh(new THREE.TorusGeometry(0.098, 0.012, 10, 32).rotateX(Math.PI / 2).scale(1, 0.82, 1), rubber, spine, 0, 0.03, 0); // belt
-  taper(0.045, 0.055, 0.1, suit, spine, 0, 0.47, 0.012); // neck
-
-  // chest emblem: a white chip with pins
-  const emblemTex = canvasTex(128, 128);
-  {
-    const g = emblemTex.image.getContext("2d");
-    g.strokeStyle = g.fillStyle = "#ffffff";
-    g.lineWidth = 7;
-    g.strokeRect(38, 38, 52, 52);
-    g.fillRect(54, 54, 20, 20);
-    g.lineWidth = 5;
-    for (const p of [48, 64, 80]) {
-      g.beginPath(); g.moveTo(p, 38); g.lineTo(p, 18); g.moveTo(p, 90); g.lineTo(p, 110);
-      g.moveTo(38, p); g.lineTo(18, p); g.moveTo(90, p); g.lineTo(110, p); g.stroke();
-    }
-    emblemTex.needsUpdate = true;
-  }
-  const emblem = new THREE.Mesh(new THREE.PlaneGeometry(0.085, 0.085), new THREE.MeshStandardMaterial({ map: emblemTex, transparent: true, emissive: 0xffffff, emissiveMap: emblemTex, emissiveIntensity: 0.9 }));
-  emblem.position.set(0, 0.3, 0.107);
-  emblem.rotation.x = -0.12;
-  spine.add(emblem);
 
   const DOWN = new THREE.Vector3(0, -1, 0);
+  const NO_TURN = new THREE.Quaternion();
   const makeArm = (x) => {
     const s = Math.sign(x);
     const pivot = new THREE.Group();
-    pivot.position.set(x, 0.38, 0);
+    pivot.position.set(x, 0.37, 0);
     spine.add(pivot);
-    blob(0.052, 1.05, 1.1, 1, suit, pivot, 0, -0.01, 0);           // deltoid
-    blob(0.034, 1, 1, 1, rubber, pivot, s * 0.02, 0.015, 0);        // shoulder panel
-    taper(0.04, 0.034, 0.15, suit, pivot, 0, -0.08, 0);              // upper arm
-    blob(0.036, 1, 1.5, 1, suit, pivot, 0, -0.075, 0.012);           // bicep
-    taper(0.034, 0.026, 0.14, suit, pivot, 0, -0.21, 0);             // forearm
-    blob(0.032, 1, 1.4, 1, suit, pivot, 0, -0.18, 0.004);
-    taper(0.03, 0.03, 0.03, rubber, pivot, 0, -0.27, 0);             // web-shooter
-    mesh(rbox(0.024, 0.026, 0.016, 0.004), frameMat, pivot, 0, -0.27, 0.028);
-    mesh(new THREE.TorusGeometry(0.0305, 0.004, 8, 20).rotateX(Math.PI / 2), accent, pivot, 0, -0.262, 0);
-    line([[0, -0.03, 0.045], [0.0, -0.12, 0.04], [0, -0.2, 0.033], [0, -0.255, 0.03]], pivot, 0.0025);
-    mesh(rbox(0.05, 0.06, 0.022, 0.009), suit, pivot, 0, -0.315, 0);  // glove
+    blob(0.056, 1.02, 1.05, 1, hoodie, pivot, 0, -0.004, 0);
+    lathe([[0.043, -0.18], [0.05, -0.13], [0.053, -0.06], [0.05, 0]], hoodie, pivot);
+    blob(0.044, 1, 1, 1, hoodie, pivot, 0, -0.18, 0);              // elbow
+    const fore = new THREE.Group();
+    fore.position.y = -0.18;
+    pivot.add(fore);
+    lathe([[0.03, -0.155], [0.043, -0.14], [0.041, -0.1], [0.044, 0]], hoodie, fore); // gathers above the cuff
+    taper(0.03, 0.028, 0.032, ribbing, fore, 0, -0.166, 0);
+    const hand = new THREE.Group();
+    hand.position.y = -0.18;
+    fore.add(hand);
+    blob(0.026, 1, 1.25, 0.55, skin, hand, 0, -0.022, 0);
     for (let f = 0; f < 4; f++) {
-      const finger = mesh(new THREE.CapsuleGeometry(0.0055, 0.034 - Math.abs(f - 1.5) * 0.004, 4, 8), suit, pivot, -0.018 + f * 0.012, -0.36, 0.006);
-      finger.rotation.x = 0.35;
+      const finger = mesh(new THREE.CapsuleGeometry(0.0064, 0.034 - Math.abs(f - 1.5) * 0.004, 4, 8), skin, hand, -0.0195 + f * 0.013, -0.064, -0.006);
+      finger.rotation.x = 0.42;
     }
-    const thumb = mesh(new THREE.CapsuleGeometry(0.0065, 0.026, 4, 8), suit, pivot, -s * 0.03, -0.318, 0.012);
-    thumb.rotation.z = s * 0.7;
-    const hand = new THREE.Object3D();
-    hand.position.set(0, -0.33, 0);
-    pivot.add(hand);
-    const rest = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(-x * 0.8, -0.55, 1).normalize());
+    const thumb = mesh(new THREE.CapsuleGeometry(0.0072, 0.024, 4, 8), skin, hand, -s * 0.028, -0.03, -0.004);
+    thumb.rotation.z = -s * 0.6;
+    // Typing: upper arm hangs a little out and forward, forearm bends up to the keys
+    const rest = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(s * 0.2, -1, 0.42).normalize());
+    const bend = new THREE.Quaternion().setFromUnitVectors(DOWN, new THREE.Vector3(-s * 0.42, -0.3, 1).normalize());
     pivot.quaternion.copy(rest);
-    return { pivot, hand, rest };
+    fore.quaternion.copy(bend);
+    return { pivot, fore, hand, rest, bend };
   };
-  const armL = makeArm(-0.165);
-  const armR = makeArm(0.165);
+  const armL = makeArm(-0.158);
+  const armR = makeArm(0.158);
 
-  // head: cranium + jaw, blue glowing seam, big white lenses in dark frames with red rims
+  // Head
   const head = new THREE.Group();
-  head.position.set(0, 0.56, 0.012);
+  head.position.set(0, 0.575, 0.016);
+  head.scale.setScalar(1.12);
   spine.add(head);
-  blob(0.1, 1, 1.1, 1.02, suit, head, 0, 0.01, 0);
-  blob(0.075, 1, 0.85, 1, suit, head, 0, -0.055, 0.018); // jaw
-  mesh(new THREE.TorusGeometry(0.101, 0.0035, 8, 48).rotateY(Math.PI / 2).scale(1, 1.1, 1.02), glow(0x3d7bff, 1.6), head, 0, 0.01, 0);
-  const lensShape = new THREE.Shape();
-  lensShape.moveTo(-0.05, 0.026); lensShape.lineTo(0.034, 0.004); lensShape.quadraticCurveTo(0.036, -0.042, -0.008, -0.05);
-  lensShape.quadraticCurveTo(-0.05, -0.034, -0.05, 0.026);
-  const lensGeo = new THREE.ExtrudeGeometry(lensShape, { depth: 0.008, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 3 });
-  const rimGeo = new THREE.ExtrudeGeometry(lensShape, { depth: 0.008, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.004, bevelSegments: 3 });
-  const glowRimGeo = new THREE.ExtrudeGeometry(lensShape, { depth: 0.002, bevelEnabled: true, bevelSize: 0.0065, bevelThickness: 0.001, bevelSegments: 1 });
-  for (const s of [-1, 1]) {
-    const eye = new THREE.Group();
-    eye.position.set(s * 0.04, 0.012, 0.09);
-    eye.rotation.set(-0.05, s * 0.5, s * -0.12);
-    eye.scale.set(-s * 0.78, 0.78, 1); // wide at the outer brow, tapering down to the nose
-    head.add(eye);
-    mesh(rimGeo, frameMat, eye, 0, 0, -0.006);
-    mesh(glowRimGeo, accent, eye, 0, 0, 0.004);
-    mesh(lensGeo, lensMat, eye, 0, 0, 0.003);
+  {
+    // One smooth shape: a skull that narrows into a soft jaw
+    const g = new THREE.SphereGeometry(1, 32, 26), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i), k = Math.max(0, -y), full = 1 + 0.5 * k * k * (1 - k);
+      p.setXYZ(i, p.getX(i) * 0.092 * full, y * 0.12, p.getZ(i) * 0.098 * full + 0.012 * k * k);
+    }
+    g.computeVertexNormals();
+    mesh(g, skin, head, 0, -0.002, 0);
   }
+  blob(0.0125, 0.95, 1.25, 1.1, skin, head, 0, -0.012, 0.099);     // nose
+  const eyes = [], brows = [];
+  for (const s of [-1, 1]) {
+    eyes.push(blob(0.0088, 1, 1.35, 0.5, black, head, s * 0.034, 0.008, 0.0915));
+    const brow = mesh(new THREE.CapsuleGeometry(0.0042, 0.024, 4, 8), hairMat, head, s * 0.035, 0.043, 0.0915);
+    brow.rotation.z = Math.PI / 2 - s * 0.1;
+    brows.push(brow);
+  }
+  // a small, slightly lopsided smile
+  tube([[-0.018, -0.057, 0.0925], [0, -0.0615, 0.0955], [0.021, -0.055, 0.092]], 0.0021, mat(0x7c4a35, 0.7), head);
+
+  // Black glasses: two rounded frames, a bridge and arms running back under the headphones
+  const roundRect = (path, w, h, r) => {
+    path.moveTo(-w + r, -h); path.lineTo(w - r, -h); path.quadraticCurveTo(w, -h, w, -h + r);
+    path.lineTo(w, h - r); path.quadraticCurveTo(w, h, w - r, h); path.lineTo(-w + r, h);
+    path.quadraticCurveTo(-w, h, -w, h - r); path.lineTo(-w, -h + r); path.quadraticCurveTo(-w, -h, -w + r, -h);
+    return path;
+  };
+  const rim3 = roundRect(new THREE.Shape(), 0.0315, 0.0245, 0.013);
+  rim3.holes.push(roundRect(new THREE.Path(), 0.0255, 0.0188, 0.01));
+  const rimGeo = new THREE.ExtrudeGeometry(rim3, { depth: 0.004, bevelEnabled: true, bevelSize: 0.0012, bevelThickness: 0.0012, bevelSegments: 2, curveSegments: 8 });
+  const glassMat = new THREE.MeshPhysicalMaterial({ color: 0xbcd2ff, transparent: true, opacity: 0.13, roughness: 0.05, clearcoat: 1, depthWrite: false });
+  const glassGeo = new THREE.ShapeGeometry(roundRect(new THREE.Shape(), 0.026, 0.0195, 0.01));
+  for (const s of [-1, 1]) {
+    const lens = new THREE.Group();
+    lens.position.set(s * 0.0365, 0.006, 0.103);
+    lens.rotation.y = s * 0.16;
+    head.add(lens);
+    mesh(rimGeo, black, lens);
+    const glass = new THREE.Mesh(glassGeo, glassMat);
+    glass.position.z = 0.002;
+    lens.add(glass);
+    tube([[s * 0.067, 0.014, 0.098], [s * 0.088, 0.013, 0.06], [s * 0.096, 0.008, 0]], 0.0032, black, head);
+  }
+  tube([[-0.0085, 0.01, 0.107], [0, 0.0135, 0.1095], [0.0085, 0.01, 0.107]], 0.0032, black, head);
+
+  // Messy hair: a cap over the skull plus locks that fall forward and sideways from the crown
+  const cap = mesh(new THREE.SphereGeometry(0.1, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.54).scale(1.0, 1.08, 1.06), hairMat, head, 0, 0.026, -0.008);
+  cap.rotation.x = -0.52; // hairline up at the forehead
+  const nape = mesh(new THREE.SphereGeometry(0.0985, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.46).scale(0.98, 1.04, 1.12), hairMat, head, 0, 0.012, -0.006);
+  nape.rotation.x = -1.5; // the back of the head, down to the neck
+  const lockGeo = new THREE.ConeGeometry(0.0205, 0.082, 7, 5);
+  {
+    const p = lockGeo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const k = (p.getY(i) + 0.041) / 0.082;
+      p.setZ(i, p.getZ(i) * 0.62 - k * k * 0.03); // flat, and curling back in at the tip
+      p.setY(i, p.getY(i) + 0.03);
+    }
+    lockGeo.computeVertexNormals();
+  }
+  {
+    const rand = ((n) => () => ((n = (n * 16807) % 2147483647) - 1) / 2147483646)(41);
+    const spots = [];
+    // rows from the crown down; the front row is the fringe
+    for (const [tilt, count, size] of [[0.16, 5, 0.9], [0.5, 11, 1], [0.86, 15, 1], [1.2, 17, 0.9], [1.65, 15, 0.8]]) {
+      for (let i = 0; i < count; i++) {
+        const around = ((i + rand() * 0.7) / count) * Math.PI * 2, front = Math.cos(around);
+        if (tilt > 0.8 && front > 0.5 || tilt > 1 && front > 0.15 || tilt > 1.5 && front > -0.35) continue; // face and ears stay clear
+        spots.push([tilt + (rand() - 0.5) * 0.16 - Math.max(0, front) * 0.1, around, size * (0.85 + rand() * 0.4)]);
+      }
+    }
+    const fringeFrom = spots.length;
+    for (let i = 0; i < 11; i++) spots.push([0.6 + rand() * 0.12, -0.95 + i * 0.19 + rand() * 0.08, 0.8 + rand() * 0.28]);
+    const locks = new THREE.InstancedMesh(lockGeo, hairMat, spots.length);
+    const n = new THREE.Vector3(), down = new THREE.Vector3(), side = new THREE.Vector3(), along = new THREE.Vector3(), m = new THREE.Matrix4(), big = new THREE.Vector3();
+    spots.forEach(([tilt, around, size], i) => {
+      n.set(Math.sin(tilt) * Math.sin(around), Math.cos(tilt), Math.sin(tilt) * Math.cos(around));
+      down.set(n.x * 0.5 + 0.35, -0.35, n.z + 0.45).addScaledVector(n, -(n.x * (n.x * 0.5 + 0.35) - n.y * 0.35 + n.z * (n.z + 0.45))).normalize(); // sweeps down and to one side
+      along.copy(down).addScaledVector(n, i >= fringeFrom ? 0.02 + rand() * 0.14 : 0.16 + rand() * 0.34);
+      along.x += (rand() - 0.5) * 0.5; along.z += (rand() - 0.5) * 0.4;
+      along.normalize();
+      side.crossVectors(along, n).normalize();
+      const out = new THREE.Vector3().crossVectors(side, along).normalize();
+      m.makeBasis(side, along, out).scale(big.setScalar(size));
+      m.setPosition(n.x * 0.096, 0.03 + n.y * 0.1, -0.01 + n.z * 0.098);
+      locks.setMatrixAt(i, m);
+    });
+    locks.castShadow = locks.receiveShadow = true;
+    head.add(locks);
+  }
+
+  // Ears and over-ear headphones
+  for (const s of [-1, 1]) {
+    const cup = new THREE.Group();
+    cup.position.set(s * 0.101, 0.002, -0.006);
+    cup.rotation.z = Math.PI / 2;
+    head.add(cup);
+    taper(0.039, 0.039, 0.02, cushion, cup, 0, s * 0.002, 0);
+    taper(0.036, 0.036, 0.018, graphite, cup, 0, -s * 0.016, 0);
+    const ring = mesh(new THREE.TorusGeometry(0.027, 0.0022, 8, 28), cord, cup, 0, -s * 0.0255, 0);
+    ring.rotation.x = Math.PI / 2;
+  }
+  const band = mesh(new THREE.TorusGeometry(0.115, 0.0095, 10, 40, Math.PI), graphite, head, 0, 0.012, -0.006);
+  band.scale.set(1, 1.14, 1.5);
   const headRest = head.quaternion.clone();
+
+  // The projects window that opens over his code when you press View projects
+  const galleryTex = canvasTex(1792, Math.round((1792 * SCREEN_H) / SCREEN_W));
+  const gallery = new THREE.Mesh(screen.geometry, new THREE.MeshBasicMaterial({ map: galleryTex, toneMapped: false, transparent: true }));
+  gallery.rotation.y = Math.PI;
+  gallery.position.z = screen.position.z - 0.002;
+  gallery.visible = false;
+  monitor.add(gallery);
 
   // the web line (hand → your screen)
   const webLine = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0045, 1, 6), new THREE.MeshBasicMaterial({ color: 0xf4f7ff })); // thin at the lens end
@@ -475,8 +675,7 @@ function init() {
      text, at its real position, mapped through the camera's final framing. */
   const tp = new THREE.Vector3();
   // Viewport position (with the page scrolled to the top) of a point of the screen texture
-  function texToView(x, y) {
-    const tex = screenTex.image;
+  function texToView(x, y, tex) {
     tp.set(-SCREEN_W / 2 + (x / tex.width) * SCREEN_W, SCREEN_H / 2 - (y / tex.height) * SCREEN_H, 0);
     screen.updateMatrixWorld();
     tp.applyMatrix4(screen.matrixWorld).project(camera);
@@ -595,29 +794,138 @@ function init() {
     if (term) term.className = kept;
     typedLabels.forEach(([t, text]) => { t.textContent = text; });
   }
-  function drawScreen() {
-    const c = screenTex.image;
+  // Sets a screen picture up so it can be drawn in page pixels, as the camera's last frame shows it
+  function inPagePixels(c) {
     const g = c.getContext("2d");
     g.setTransform(1, 0, 0, 1, 0, 0);
     // The camera's last frame decides which part of the page each texel shows
     const keep = state.t;
     render(END);
-    const p0 = texToView(0, 0), p1 = texToView(c.width, c.height);
+    const p0 = texToView(0, 0, c), p1 = texToView(c.width, c.height, c);
     render(keep);
     const sx = c.width / (p1.x - p0.x), sy = c.height / (p1.y - p0.y);
     g.setTransform(sx, 0, 0, sy, -p0.x * sx, -p0.y * sy);
+    return g;
+  }
+  function drawScreen() {
+    const g = inPagePixels(screenTex.image);
     drawSection(g);
     g.setTransform(1, 0, 0, 1, 0, 0);
     screenTex.needsUpdate = true;
   }
+
+  // What he is typing (shown on the way to the projects)
+  let codeTex = null;
+  function drawCode() {
+    if (codeTex) { codeTex.needsUpdate = true; return; }
+    codeTex = canvasTex(1200, Math.round((1200 * SCREEN_H) / SCREEN_W));
+    const c = codeTex.image, g = c.getContext("2d");
+    const [key, str, name, plain, faint] = ["#8fb0ff", "#8fd6b4", "#e6e9f2", "#a9b0c2", "#565d70"];
+    g.fillStyle = "#14161d"; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "#1b1e27"; g.fillRect(0, 0, c.width, 46);
+    ["#ff5f57", "#febc2e", "#28c840"].forEach((col, i) => { g.fillStyle = col; g.beginPath(); g.arc(28 + i * 26, 23, 7.5, 0, 7); g.fill(); });
+    const mono = getComputedStyle(document.documentElement).getPropertyValue("--font-mono") || "monospace";
+    g.font = `500 20px ${mono}`; g.fillStyle = plain; g.fillText("portfolio.js", 126, 30);
+    g.font = `500 27px ${mono}`;
+    const lines = [
+      [[key, "import"], [name, " { projects } "], [key, "from"], [str, ' "./work"']],
+      [],
+      [[key, "const"], [name, " clarence = {"]],
+      [[plain, "  role:  "], [str, '"full-stack developer"'], [plain, ","]],
+      [[plain, "  stack: ["], [str, '"Django"'], [plain, ", "], [str, '"React"'], [plain, ", "], [str, '"Vue"'], [plain, "],"]],
+      [[name, "}"]],
+      [],
+      [[key, "for"], [name, " (const project "], [key, "of"], [name, " projects) {"]],
+      [[name, "  build(project)"]],
+      [[name, "  test(project)"]],
+      [[name, "}"]],
+      [],
+      [[key, "open"], [name, "("], [str, '"~/projects"'], [name, ")"]],
+    ];
+    lines.forEach((runs, i) => {
+      const y = 98 + i * 44;
+      let x = 96;
+      g.fillStyle = faint; g.fillText(String(i + 1).padStart(2), 30, y);
+      for (const [col, text] of runs) { g.fillStyle = col; g.fillText(text, x, y); x += g.measureText(text).width; }
+      if (i === lines.length - 1) { g.fillStyle = "#6d8bff"; g.fillRect(x + 5, y - 24, 14, 30); }
+    });
+    codeTex.needsUpdate = true;
+  }
+
+  // The projects as a tidy grid, taken from the page's own project list
+  function drawGallery() {
+    const css = getComputedStyle(document.documentElement);
+    const v = (n, or) => css.getPropertyValue(n).trim() || or;
+    const g = inPagePixels(galleryTex.image);
+    const top = document.querySelector(".topbar")?.offsetHeight || 48, vw = window.innerWidth, vh = window.innerHeight;
+    g.fillStyle = v("--bg", "#1f1f24"); g.fillRect(-1e4, -1e4, 3e4, 3e4);
+    const items = [...document.querySelectorAll(".project-spread")].map((n, i) => ({
+      img: n.querySelector(".shot img"),
+      name: document.querySelectorAll(".project-tab-name")[i]?.textContent || "",
+    }));
+    const cols = vw < 700 ? 1 : 2, rows = Math.ceil(items.length / cols);
+    const pad = Math.max(20, Math.min(vw, vh) * 0.06), gap = pad * 0.5, size = Math.max(15, Math.min(24, vh * 0.028)), text = size * 2;
+    const wide = Math.min(vw - pad * 2, (vh - top) * 2.2), left = (vw - wide) / 2;
+    const cw = (wide - gap * (cols - 1)) / cols, ch = (vh - top - pad * 1.5 - gap * (rows - 1)) / rows;
+    items.forEach(({ img, name }, i) => {
+      const x = left + (i % cols) * (cw + gap), y = top + pad * 0.75 + Math.floor(i / cols) * (ch + gap), ih = ch - text;
+      g.save();
+      g.beginPath(); g.roundRect(x, y, cw, ih, 14); g.clip();
+      g.fillStyle = v("--surface", "#2a2b33"); g.fillRect(x, y, cw, ih);
+      if (img?.complete && img.naturalWidth) {
+        const k = Math.max(cw / img.naturalWidth, ih / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+        const focus = parseFloat((img.style.objectPosition || "50% 0%").split(" ")[1]) / 100 || 0;
+        g.drawImage(img, x + (cw - w) / 2, y + (ih - h) * focus, w, h);
+      }
+      g.restore();
+      g.font = `600 ${size}px ${v("--font-display", v("--font-sans", "sans-serif"))}`;
+      g.fillStyle = v("--text", "#eee");
+      g.fillText(name, x + 2, y + ih + size * 1.4);
+    });
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    galleryTex.needsUpdate = true;
+    renderer.initTexture(galleryTex); // upload now, not in the middle of the move
+  }
+  // Both pictures are drawn when the button is hovered, focused or touched, so the click itself starts at once
+  let drawnFor = "";
+  function prepareProjects() {
+    const loaded = [...document.querySelectorAll(".project-spread .shot:first-child img")].filter((img) => img.complete).length;
+    const now = [W, H, document.documentElement.classList.contains("dark"), loaded].join();
+    if (now === drawnFor) return;
+    drawnFor = now;
+    drawCode();
+    renderer.initTexture(codeTex);
+    drawGallery();
+  }
+
   // Lamp: on in dark mode, off in light mode.
   function applyTheme() {
     const isDark = document.documentElement.classList.contains("dark");
-    bulb.intensity = isDark ? 1.8 : 0;
+    bulb.intensity = isDark ? 1.5 : 0;
+    // day: bright and even. night: the room goes dim and the screen, LEDs and lamp do the work
+    sky.intensity = isDark ? 0.62 : 1.6;
+    sky.color.set(isDark ? 0x9fb2ff : 0xe4e9ff);
+    sun.intensity = isDark ? 0.85 : 2.3;
+    sun.color.set(isDark ? 0xc3cfff : 0xfff1de);
+    rim.intensity = isDark ? 1.7 : 1.2;
+    rim.color.set(isDark ? 0x7a8cff : 0xcfe3ff);
+    screenLight.intensity = isDark ? 3.4 : 0;
+    stripLight.intensity = isDark ? 2.4 : 0;
+    nightParts.forEach((m) => { m.visible = isDark; });
+    silver.color.set(isDark ? 0x4a4f60 : 0xd5d8de);
+    badgeMat.color.set(isDark ? 0x9db8ff : 0x9aa0ac);
+    floor.material.opacity = isDark ? 0.42 : 0.3;
+    mirror.setStrength(isDark ? 0.5 : 0.2);
     bulbMat.color.set(isDark ? 0xfff3c4 : 0xd9d9d4);
   }
   applyTheme();
-  new MutationObserver(() => { drawScreen(); applyTheme(); render(state.t); }).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] });
+  let lookBefore = document.documentElement.className;
+  new MutationObserver(() => {
+    const look = document.documentElement.className.replace(/\s*\briding\b/, "").trim(); // "riding" changes nothing here
+    if (look === lookBefore) return;
+    lookBefore = look;
+    drawScreen(); applyTheme(); render(state.t);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] });
 
   function drawScope(phase) {
     const c = scopeTex.image, g = c.getContext("2d");
@@ -638,8 +946,11 @@ function init() {
   const LOOK = new THREE.Vector3(0, 0.9, -0.1);
   const RADIUS = 0.9;
   const VIEW_DIR = new THREE.Vector3(0, 0.34, 1).normalize();
-  let W = 1, H = 1;
+  let W = 1, H = 1, fitPx = 1;
   const base = { pos: new THREE.Vector3(), offX: 0, offY: 0 };
+  // The desk turns a little as the mouse moves (eased toward the target every frame)
+  const turn = { x: 0, y: 0, toX: 0, toY: 0 };
+  const viewPos = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
   const FOV = camera.fov;
   function layout() {
@@ -649,7 +960,7 @@ function init() {
     camera.aspect = W / H;
     const sr = sceneBox.getBoundingClientRect();
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-    const fitPx = Math.max(80, Math.min(sr.height, sr.width));
+    fitPx = Math.max(80, Math.min(sr.height, sr.width));
     base.pos.copy(LOOK).addScaledVector(VIEW_DIR, (H * RADIUS) / (tanHalf * fitPx));
     base.offX = W / 2 - (sr.left - hr.left + sr.width / 2);
     base.offY = H / 2 - (sr.top - hr.top + sr.height / 2);
@@ -668,6 +979,7 @@ function init() {
     glide: [1.7, 2.95],  // slow drift round behind him to a wide shot of the monitor and room
     zoom: [2.95, 3.7],   // then push in until the screen fills the view
     fade: [1.6, 1.9],
+    open: [2.5, 2.85],   // View projects only: the projects window opens over his code
   };
   const END = 3.8;       // a beat on the screen before the hand-off
   const ramp = (t, [a, b]) => Math.min(1, Math.max(0, (t - a) / (b - a)));
@@ -679,8 +991,10 @@ function init() {
   const handPos = new THREE.Vector3(), webEnd = new THREE.Vector3(), lookNow = new THREE.Vector3();
   const sc = new THREE.Vector3(), sn = new THREE.Vector3();
   const state = { t: 0, clock: 0 };
+  let playing = null, busy = false;
 
   function aimArm(arm, worldTarget, k, from = arm.rest) {
+    arm.fore.quaternion.copy(arm.bend).slerp(NO_TURN, Math.max(0, k)); // the elbow straightens as he reaches
     if (k <= 0) { arm.pivot.quaternion.copy(from); return; }
     arm.pivot.parent.updateMatrixWorld(true);
     const local = arm.pivot.parent.worldToLocal(v1.copy(worldTarget));
@@ -715,7 +1029,7 @@ function init() {
   function snapPoint() {
     head.getWorldPosition(headPos);
     pullTarget(); // sets sc, sn, pullEnd
-    focus.lerpVectors(headPos, sc, 0.5);
+    focus.lerpVectors(headPos, sc, camera.aspect < 1 ? 0.08 : 0.5); // a tall phone view only has room for him
     wide.copy(sc).addScaledVector(sn, 1.25).add(v3.set(0, 0.38, 0));
     nearHim.copy(base.pos).sub(headPos).setY(0).normalize().multiplyScalar(1.25).add(headPos);
     nearHim.y = headPos.y + 0.22; // about eye level, a little above him
@@ -724,9 +1038,33 @@ function init() {
   // Yanked: gets going fast (cubic in), rips across, then stops hard (quint out).
   const snap = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 5 / 2);
   // The monitor shell (not the screen) can sit on the glide line; hide it for those frames.
-  const monitorShell = monitor.children.filter((m) => m !== screen);
+  const monitorShell = monitor.children.filter((m) => m !== screen && m !== gallery);
 
+  /* He notices the cursor only when it comes close: k eases to 1, he leans out and nods once. */
+  const notice = { k: 0, to: 0, at: -9, nodded: -9 };
+  const pointer = { x: 0, y: 0, on: false };
+  const HIM = new THREE.Vector3(CHAIR.x + 0.08, 1.14, CHAIR.z + 0.1); // his head, at rest, on the desk
+  const NOD = 0.95;
+  function watchPointer(dt) {
+    let near = false;
+    if (pointer.on && !playing && !busy && state.t === 0) {
+      v1.copy(HIM);
+      desk.localToWorld(v1).project(camera);
+      const reach = Math.min(190, Math.max(64, fitPx * 0.23)) * (notice.to ? 1.3 : 1); // a little slack, so he doesn't flicker at the edge
+      near = Math.hypot(((v1.x + 1) / 2) * W - pointer.x, ((1 - v1.y) / 2) * H - pointer.y) < reach;
+    }
+    if (near && !notice.to) notice.at = state.clock;
+    notice.to = near ? 1 : 0;
+    notice.k += (notice.to - notice.k) * (1 - Math.exp(-dt * (near ? 7 : 4)));
+    if (Math.abs(notice.to - notice.k) < 0.002) notice.k = notice.to;
+    // one nod, once he has turned to you; not again for a few seconds
+    if (near && state.clock - notice.at > 0.4 && state.clock - notice.nodded > 5 && notice.nodded < notice.at) notice.nodded = state.clock;
+    return notice.k !== notice.to || state.clock - notice.nodded < NOD;
+  }
+
+  let ride = ""; // "projects" while the View projects button's move plays
   let scopeTick = 0;
+  let shadowTick = 0;
   function render(t) {
     const clock = state.clock;
     hero.style.setProperty("--out", smooth(ramp(t, T.out)).toFixed(3));
@@ -737,21 +1075,31 @@ function init() {
 
     // peek: slide over on the chair and lean out from behind the monitor
     const peek = smooth(ramp(t, T.peek));
-    hero3.position.x = CHAIR.x + 0.42 * peek;
-    hero3.position.z = CHAIR.z + 0.04 + 0.08 * peek;
-    hips.rotation.y = 0.45 * peek;
-    spine.rotation.z = -0.62 * peek;
-    spine.rotation.x = 0.12 - 0.12 * peek + Math.sin(clock * 1.3) * 0.01;
+    const seen = smooth(notice.k);
+    const lean = 0.17 + 0.27 * Math.max(peek, seen); // at rest he sits a little to the side; the web shot leans out exactly as far as noticing you does
+    hero3.position.x = CHAIR.x + 0.42 * lean;
+    hero3.position.z = CHAIR.z + 0.04 + 0.08 * lean;
+    hips.rotation.y = 0.45 * lean;
+    spine.rotation.z = -0.62 * lean;
+    spine.rotation.x = 0.12 - 0.12 * lean + Math.sin(clock * 1.3) * 0.01;
     hero3.updateMatrixWorld(true);
-    // head: idle glance at the screen, then turn to you
+    // head: nodding along to the music, then turn to you
+    const typing = (1 - peek) * (1 - seen);
     head.quaternion.copy(headRest);
-    head.rotateX(Math.sin(clock * 0.9) * 0.04);
-    if (peek > 0) {
+    head.rotateX(Math.sin(clock * 0.9) * 0.03 + Math.max(0, Math.sin(clock * 8.8)) ** 2 * 0.075 * typing);
+    head.rotateZ(Math.sin(clock * 0.55) * 0.035 * typing);
+    const facing = Math.max(peek * 0.9, seen * 0.95);
+    if (facing > 0) {
       const restQ = head.quaternion.clone();
       head.lookAt(camera.position);
       q1.copy(head.quaternion);
-      head.quaternion.copy(restQ).slerp(q1, peek * 0.9);
+      head.quaternion.copy(restQ).slerp(q1, facing);
     }
+    const nod = (clock - notice.nodded) / NOD;
+    if (nod > 0 && nod < 1) head.rotateX(Math.sin(nod * Math.PI * 2) ** 2 * (nod < 0.5 ? 0.26 : 0.15) * seen);
+    const blink = clock % 3.9 < 0.13 || (clock + 1.1) % 9.7 < 0.13 ? 0.12 : 1;
+    eyes.forEach((m) => { m.scale.y = blink; });
+    brows.forEach((m) => { m.position.y = 0.043 + 0.007 * seen; });
 
     // camera: framed → tug → snapped to him → glide to the screen
     const tug = ramp(t, T.tug);
@@ -787,7 +1135,10 @@ function init() {
         lookNow.copy(sc);
       }
     } else {
-      camera.position.copy(base.pos);
+      const k = 1 - smooth(ramp(t, [0, 0.6])); // straightens out before the intro moves
+      viewPos.copy(base.pos).sub(LOOK).applyAxisAngle(UP, -turn.x * 0.2 * k);
+      viewPos.y += turn.y * 0.32 * k;
+      camera.position.copy(viewPos.add(LOOK));
       // the tug: a small jolt toward him
       camera.position.lerp(handPos, Math.sin(tug * Math.PI) * 0.06);
       lookNow.copy(LOOK);
@@ -805,7 +1156,6 @@ function init() {
     webEnd.set(-0.04, -0.02, -0.22).applyMatrix4(camera.matrixWorld);
 
     // arms: typing → right arm aims at you → both haul on the line
-    const typing = 1 - peek;
     for (const [arm, ph] of [[armL, 0], [armR, 1.3]]) {
       arm.pivot.quaternion.copy(arm.rest);
       arm.pivot.rotateX(Math.sin(clock * 9 + ph) * 0.05 * typing);
@@ -813,7 +1163,9 @@ function init() {
     const aim = smooth(ramp(t, T.aim));
     const haul = smooth(ramp(t, T.tug));
     aimArm(armR, webEnd, aim, armR.pivot.quaternion.clone());
-    if (haul > 0) aimArm(armL, v2.lerpVectors(handPos, webEnd, 0.35), haul, armL.pivot.quaternion.clone());
+    aimArm(armL, v2.lerpVectors(handPos, webEnd, 0.35), haul, armL.pivot.quaternion.clone());
+
+    [armL, armR].forEach((arm, i) => arm.fore.rotateX(Math.max(0, Math.sin(clock * 11 + i * 2.1)) * 0.07 * typing)); // keystrokes
 
     // web line
     const shoot = ramp(t, T.shoot);
@@ -837,6 +1189,14 @@ function init() {
       splatSvg.style.opacity = "0";
     }
 
+    // View projects: the projects window opens over his code
+    const open = ride ? ramp(t, T.open) : 0;
+    gallery.visible = open > 0;
+    if (gallery.visible) {
+      gallery.scale.setScalar(0.8 + 0.2 * (1 - (1 - open) ** 3));
+      gallery.material.opacity = Math.min(1, open * 4);
+    }
+
     // once the camera reaches the monitor, hide him so it never clips through
     screen.getWorldPosition(sc);
     const side = v1.copy(camera.position).sub(sc).dot(sn.set(0, 0, 1).applyQuaternion(screen.getWorldQuaternion(q1)));
@@ -846,18 +1206,36 @@ function init() {
     spine.getWorldPosition(v1);
     hero3.visible = camera.position.distanceTo(v1) > 0.32 && camera.position.distanceTo(headPos.setFromMatrixPosition(head.matrixWorld)) > 0.16;
 
+    if (lite && shadowTick++ % 4 === 0) renderer.shadowMap.needsUpdate = true;
+    mirror.update(t < T.snap[0]); // the camera flies past the floor after that
     renderer.render(scene, camera);
   }
 
   /* ---------- playback ---------- */
-  let playing = null;
-  let idleSkip = false;
+  let idleTick = 0;
+  let slowFrames = 0;
   let visible = true;
   let last = performance.now();
   function frame(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const raw = now - last;
+    // Capped so a hiccup doesn't skip the action, but loose enough to keep real time on slow machines.
+    const dt = Math.min(0.1, raw / 1000);
     last = now;
+    // Dropping frames during the intro? Draw fewer pixels (a covered tab's 1s gaps don't count).
+    if (playing && raw > 26 && raw < 250) {
+      if (++slowFrames >= 10 && pixelRatio > 0.6) {
+        slowFrames = 0;
+        pixelRatio = Math.max(0.6, pixelRatio * 0.8);
+        renderer.setPixelRatio(pixelRatio);
+        if (!document.documentElement.classList.contains("lite")) goLite();
+      }
+    } else if (slowFrames > 0) slowFrames -= 0.5;
     state.clock += dt;
+    const ease = 1 - Math.exp(-dt * 5);
+    turn.x += (turn.toX - turn.x) * ease;
+    turn.y += (turn.toY - turn.y) * ease;
+    const turning = Math.abs(turn.toX - turn.x) + Math.abs(turn.toY - turn.y) > 0.01;
+    const reacting = watchPointer(dt);
     if (playing) {
       const dir = Math.sign(playing.to - state.t) || 1;
       state.t += dir * dt * playing.speed;
@@ -868,9 +1246,9 @@ function init() {
         done?.();
       }
     }
-    // Idle: ~30 fps is plenty for the sway and blinking LEDs. Playing: every frame.
-    idleSkip = !idleSkip;
-    if (playing || (visible && !idleSkip)) render(state.t);
+    // Idle: ~30 fps (20 in light mode) is plenty for the sway and blinking LEDs. Playing: every frame.
+    idleTick = (idleTick + 1) % (lite ? 3 : 2);
+    if (playing || (visible && (idleTick === 0 || ((turning || reacting) && !lite)))) render(state.t);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -883,23 +1261,41 @@ function init() {
   document.body.append(cover);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const jump = (y) => window.scrollTo({ top: y, behavior: "instant" });
-  let busy = false;
 
   // The last frame is the real section (drawn on the monitor), so the hand-off only
   // holds that frame over the page, jumps, and fades it out.
-  async function forward(target) {
+  async function forward(target, speed = 1, to = "") {
     busy = true;
-    await play(END, 1);
+    if (to) {
+      ride = to;
+      prepareProjects();
+      screen.material.map = codeTex;
+      // pictures the page hasn't loaded yet are added as they arrive
+      document.querySelectorAll(".project-spread .shot:first-child img").forEach((img) => {
+        if (img.complete) return;
+        img.loading = "eager";
+        img.addEventListener("load", () => { if (ride) prepareProjects(); }, { once: true });
+      });
+    }
+    await play(END, speed);
     const still = document.createElement("canvas");
     const r = canvas.getBoundingClientRect();
-    still.className = "hero-still";
+    still.className = to ? "hero-still is-opening" : "hero-still";
     still.width = canvas.width; still.height = canvas.height;
     Object.assign(still.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     render(state.t);
     still.getContext("2d").drawImage(canvas, 0, 0);
     document.body.append(still);
-    document.querySelector("#about .section-head")?.classList.add("is-visible");
-    window.whoamiTerm?.show();
+    if (to) {
+      ride = ""; // back to Who I am on his screen for the way up
+      screen.material.map = screenTex;
+      codeTex.dispose();
+      galleryTex.dispose();
+      drawnFor = "";
+    } else {
+      document.querySelector("#about .section-head")?.classList.add("is-visible");
+      window.whoamiTerm?.show();
+    }
     jump(target);
     await new Promise(requestAnimationFrame);
     still.classList.add("is-gone");
@@ -930,6 +1326,8 @@ function init() {
   };
 
   window.addEventListener("resize", layout);
+  // Re-frame whenever the space for the scene changes, not only when the window does.
+  new ResizeObserver(() => { if (!playing) layout(); }).observe(sceneBox);
   document.fonts?.ready.then(layout);
   layout();
   // The monitor's copy of Who I am follows the page's layout (after the terminal re-fits)
@@ -940,8 +1338,39 @@ function init() {
   document.fonts?.ready.then(redrawSoon);
   if (reduce) return; // static scene, normal scrolling
 
+  const aimPointer = (e) => {
+    const r = hero.getBoundingClientRect();
+    Object.assign(pointer, { x: e.clientX - r.left, y: e.clientY - r.top, on: true });
+  };
+  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    hero.addEventListener("pointermove", (e) => {
+      turn.toX = (e.clientX / window.innerWidth) * 2 - 1;
+      turn.toY = (e.clientY / window.innerHeight) * 2 - 1;
+      aimPointer(e);
+    }, { passive: true });
+    hero.addEventListener("pointerleave", () => { turn.toX = turn.toY = 0; pointer.on = false; });
+  } else {
+    // No cursor on touch: a tap on him does it
+    let away = 0;
+    hero.addEventListener("click", (e) => {
+      if (e.target.closest("a, button")) return;
+      aimPointer(e);
+      clearTimeout(away);
+      away = setTimeout(() => { pointer.on = false; }, 2600);
+    });
+  }
+
   // Hook for main.js paged scrolling (desktop wheel + keys)
   window.heroIntro = {
+    get busy() { return busy; },
+    // The "View projects" button: the same move into a screen of projects, landing at `target`.
+    // Answers false when it can't play from here (not at the top, or already moving).
+    prepare() { if (!busy && state.t === 0) prepareProjects(); },
+    async play(speed, target) {
+      if (!atTop() || state.t !== 0 || busy) return false;
+      await forward(target, speed, "projects");
+      return true;
+    },
     intercept(dir, from, target) {
       if (busy) return true;
       if (dir > 0 && from < 4 && state.t === 0) { forward(target); return true; }

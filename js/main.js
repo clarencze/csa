@@ -1,7 +1,8 @@
 /* =========================================================
    SHARED
    ========================================================= */
-const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+// Set in <head>: the visitor's own choice, else the system setting.
+const reducedMotion = { matches: document.documentElement.classList.contains("reduce-motion") };
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const htmlEl = document.documentElement;
 const pad = (n) => String(n).padStart(2, "0");
@@ -93,10 +94,15 @@ const projects = [
   {
     slug: "resisorter",
     glow: "#3DDC97",
+    ink: "#0B7548", // the same colour, dark enough for text in light mode
     tagline: "ESP32-CAM sorter with an on-device ML model",
     short: "ResiSorter",
     title: "ResiSorter: AI-Integrated Resistor Sorter",
-    desc: "A team-built sorter that uses an ESP32-CAM to identify resistors by value and condition and sort them into bins. As the machine learning developer, I collected and prepared the image datasets and trained the identification model with PyTorch, TensorFlow and Edge Impulse.",
+    desc: "A team-built machine that uses an ESP32-CAM to identify resistors by value and condition, then sorts them into bins.",
+    did: [
+      "Collected and prepared the image datasets",
+      "Trained the identification model with PyTorch, TensorFlow and Edge Impulse",
+    ],
     lang: ["Python", "TensorFlow", "PyTorch", "Edge Impulse"],
     meta: [
       ["Role", "Machine Learning Developer"],
@@ -104,18 +110,25 @@ const projects = [
       ["Platform", "ESP32-CAM"],
       ["Model accuracy", "97.0% (int8, validation)"],
     ],
+    show: "photo", // big photos; the others show on a laptop
     images: [
-      { src: "assets/img/resisorter.webp", label: "Hardware build" },
-      { src: "assets/img/resisorter-model.png", label: "Model results in Edge Impulse" },
+      { src: "assets/img/resisorter.webp", label: "Hardware build", focus: "50% 72%" },
+      { src: "assets/img/resisorter-model.webp", label: "Model results in Edge Impulse", focus: "50% 0%" },
     ],
   },
   {
     slug: "iot-platform",
     glow: "#4F8BFF",
+    ink: "#2459CC", // the same colour, dark enough for text in light mode
     tagline: "IoT platform for devices, automation rules and commands",
     short: "DakilaIoT",
     title: "DakilaIoT Control Center",
-    desc: "An IoT platform for registering devices, tracking certificates, setting automation rules and sending commands. Built during my internship with a Django backend and a Vue.js and Tailwind CSS frontend. I implemented the REST APIs between the two and tested each endpoint in Postman to make sure it worked. The team used Docker for consistent development environments and Git for version control.",
+    desc: "An IoT platform for registering devices, tracking certificates, setting automation rules and sending commands.",
+    did: [
+      "Implemented the REST APIs between the Django backend and the Vue.js and Tailwind CSS frontend",
+      "Tested each endpoint in Postman",
+      "Worked with the team in Docker and Git",
+    ],
     lang: ["Python", "Django", "Vue.js", "Tailwind CSS", "PostgreSQL", "Docker", "Postman"],
     meta: [
       ["Role", "Full-Stack Developer"],
@@ -124,17 +137,23 @@ const projects = [
       ["Context", "Internship, Dakila Soft"],
     ],
     images: [
-      { src: "assets/img/iot-dashboard.png", label: "Dashboard" },
+      { src: "assets/img/iot-dashboard.webp", label: "Dashboard" },
       { src: "assets/img/iot-login.webp", label: "Sign-in page" },
     ],
   },
   {
     slug: "jewelry-finds",
     glow: "#E8B04B",
+    ink: "#86590A", // the same colour, dark enough for text in light mode
     tagline: "Luxury jewelry marketplace, live on Vercel",
     short: "Jewelry Finds",
     title: "Jewelry Finds by CSA",
-    desc: "A buy-and-sell marketplace for luxury jewelry, watches and accessories in the Philippines. The Django REST API and PostgreSQL backend feeds a React and Tailwind CSS frontend with a product grid, search, filters and detailed product pages, plus a seller control center for managing listings. Deployed live on Vercel.",
+    desc: "A buy-and-sell marketplace for luxury jewelry, watches and accessories in the Philippines.",
+    did: [
+      "Built the Django REST API with PostgreSQL, and the React and Tailwind CSS frontend",
+      "Developed the product grid, search, filters and seller control center",
+      "Deployed it live on Vercel",
+    ],
     lang: ["React", "Django", "PostgreSQL", "Tailwind CSS"],
     meta: [
       ["Role", "Full-Stack Developer"],
@@ -145,17 +164,22 @@ const projects = [
     live: "https://jewelry-finds.vercel.app/",
     images: [
       { src: "assets/img/jewelry-home.webp", label: "Home page" },
-      { src: "assets/img/jewelry-about.png", label: "About section" },
-      { src: "assets/img/jewelry-seller.png", label: "Seller control center" },
+      { src: "assets/img/jewelry-about.webp", label: "About section" },
+      { src: "assets/img/jewelry-seller.webp", label: "Seller control center" },
     ],
   },
   {
     slug: "dsp-simulator",
     glow: "#A66BFF",
+    ink: "#7437D1", // the same colour, dark enough for text in light mode
     tagline: "Real-time signal simulator for the desktop",
     short: "DSP App",
     title: "Digital Signal Processing Application",
-    desc: "A desktop app that simulates analog and digital signals in real time and draws them oscilloscope-style, covering Butterworth and Chebyshev filter analysis, DFT/FFT, windowing functions, Z-transform concepts, and audio and image processing in the frequency domain. As the backend developer, I built the data processing and analysis backend and maintained the frontend so the two worked together reliably.",
+    desc: "A desktop app that simulates signals in real time, covering Butterworth and Chebyshev filters, DFT/FFT, windowing, Z-transforms, and audio and image processing.",
+    did: [
+      "Built the data processing and analysis backend",
+      "Maintained the frontend so the two worked together reliably",
+    ],
     lang: ["Python", "Java", "PyQt6", "NumPy"],
     meta: [
       ["Role", "Backend Developer"],
@@ -164,10 +188,10 @@ const projects = [
       ["Interface", "Interactive GUI"],
     ],
     images: [
-      { src: "assets/img/dsp.png", label: "Main workspace" },
-      { src: "assets/img/dsp-2.png", label: "Signal view" },
-      { src: "assets/img/dsp-3.png", label: "Filter analysis" },
-      { src: "assets/img/dsp-4.png", label: "Frequency domain" },
+      { src: "assets/img/dsp-2.webp", label: "FFT and DFT spectrum" },
+      { src: "assets/img/dsp-3.webp", label: "Windowing" },
+      { src: "assets/img/dsp-4.webp", label: "Image processing" },
+      { src: "assets/img/dsp.webp", label: "Title screen" },
     ],
   },
 ];
@@ -190,33 +214,107 @@ function metaValue(project, label) {
   return project.meta.find(([key]) => key === label)?.[1];
 }
 
-// Each project is an open "spread": a fanned stack of screenshots on one side,
-// the details on the other. Sides alternate down the page.
+// The laptop keyboard, drawn once and shared: 57 separate key elements per laptop made
+// scrolling into this section stutter on integrated graphics.
+let keyboardUrl = "";
+function keyboardPicture() {
+  if (keyboardUrl) return keyboardUrl;
+  const c = document.createElement("canvas");
+  c.width = 1200; c.height = 400;
+  const g = c.getContext("2d");
+  const rows = [ // key widths in key units
+    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.6],
+    [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.1],
+    [1.8, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.8],
+    [2.3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2.3],
+    [1, 1, 1, 1.3, 5.4, 1.3, 1, 1, 1],
+  ];
+  const gap = 11, rowH = (c.height - gap * (rows.length + 1)) / rows.length;
+  g.fillStyle = "#15171d";
+  rows.forEach((row, r) => {
+    const unit = (c.width - gap * (row.length + 1)) / row.reduce((sum, w) => sum + w, 0);
+    let x = gap;
+    row.forEach((w) => {
+      g.beginPath();
+      g.roundRect ? g.roundRect(x, gap + r * (rowH + gap), w * unit, rowH, 9) : g.rect(x, gap + r * (rowH + gap), w * unit, rowH);
+      g.fill();
+      x += w * unit + gap;
+    });
+  });
+  keyboardUrl = c.toDataURL();
+  return keyboardUrl;
+}
+
+// Each project is an open "spread": details on the left, and on the right its screenshots
+// on a 3D laptop (or, for hardware, as large photos).
 const projectRows = projects.map((project, index) => {
   const spread = el("article", "project-spread");
   spread.id = `project-${project.slug}`;
   if (project.glow) spread.style.setProperty("--glow", project.glow);
+  if (project.ink) spread.style.setProperty("--ink", project.ink);
 
-  // Screenshot stack (up to 3 cards). Click opens the viewer.
+  // A click shows the next image: photos go to the back of the stack, the laptop swaps its screen.
+  // Only the "View screenshots" button opens the full-size viewer.
   const count = project.images.length;
-  const shots = el("button", "spread-shots");
+  const onLaptop = project.show !== "photo";
+  const shots = el("button", `spread-shots ${onLaptop ? "is-laptop" : "is-photo"}`);
   shots.type = "button";
-  shots.setAttribute("aria-label", `Open ${count} screenshot${count > 1 ? "s" : ""} of ${project.title}`);
-  project.images.slice(0, 3).forEach((image, i) => {
+  let front = 0; // index of the image on top
+  let shotHolder = shots;
+  if (onLaptop) {
+    const laptop = el("span", "laptop");
+    laptop.setAttribute("aria-hidden", "true");
+    const lid = el("span", "laptop-lid");
+    shotHolder = el("span", "laptop-screen");
+    lid.append(shotHolder);
+    const deck = el("span", "laptop-deck");
+    const keys = el("span", "laptop-keys");
+    keys.style.backgroundImage = `url(${keyboardPicture()})`;
+    deck.append(keys, el("span", "laptop-pad"));
+    laptop.append(el("span", "laptop-shadow"), deck, el("span", "laptop-front"), lid);
+    shots.append(laptop);
+  }
+  const cards = project.images.map((image, i) => {
     const card = el("span", "shot");
-    card.style.setProperty("--n", i);
     const img = el("img");
     img.src = image.src;
-    img.alt = i === 0 ? `${project.title}: ${image.label}` : "";
+    img.alt = ""; // the button's label names the image on top
     img.loading = "lazy";
     img.decoding = "async";
+    if (image.focus) img.style.objectPosition = image.focus;
     if (i === 0) img.addEventListener("error", () => shots.classList.add("is-broken"));
     card.append(img);
-    shots.append(card);
+    shotHolder.append(card);
+    return card;
   });
-  shots.append(el("span", "shot-count", `${count} ${count > 1 ? "screens" : "screen"} ↗`));
+  const shotCount = el("span", "shot-count");
+  shots.append(shotCount);
+  const arrange = () => {
+    // data-pos: 0 = on top, 1 and 2 = fanned behind, 3+ = hidden until their turn
+    cards.forEach((card, i) => { card.dataset.pos = Math.min(3, (i - front + count) % count); });
+    const { label } = project.images[front];
+    shotCount.textContent = `${label} · ${front + 1} / ${count}`;
+    shots.setAttribute("aria-label", `${project.title}: ${label}, ${front + 1} of ${count}.${count > 1 ? " Show next image." : ""}`);
+  };
+  arrange();
   shots.addEventListener("click", () => {
-    if (!shots.classList.contains("is-broken")) openLightbox(index, 0);
+    if (count < 2 || shots.classList.contains("is-broken")) return;
+    const leaving = cards[front];
+    const from = getComputedStyle(leaving).transform;
+    front = (front + 1) % count;
+    shots.classList.add("has-switched");
+    arrange();
+    if (reducedMotion.matches || onLaptop) return; // the laptop's screen swap is all CSS
+    // The top card slides out to the side, then tucks in behind (the others move up via CSS).
+    cards.forEach((card) => card.getAnimations().forEach((a) => a instanceof CSSTransition || a.cancel()));
+    // Phones have no room beside the stack, so it only slides part of the way.
+    const aside = `translate(${window.innerWidth < 900 ? 34 : 58}%, -3%) rotate(9deg) scale(.94)`;
+    leaving.animate([
+      { transform: from, zIndex: 5, opacity: 1, filter: "brightness(1)", easing: "cubic-bezier(.3, .7, .4, 1)" },
+      { transform: aside, zIndex: 5, opacity: 1, filter: "brightness(1)", offset: 0.45 },
+      { transform: aside, zIndex: 0, opacity: 1, filter: "brightness(1)", offset: 0.45, easing: "cubic-bezier(.4, 0, .2, 1)" },
+      { zIndex: 0 },
+    ], { duration: 640 });
   });
 
   // Tilt the stack toward the pointer (mouse only)
@@ -257,14 +355,20 @@ const projectRows = projects.map((project, index) => {
   if (project.github) links.append(externalLink("btn btn-sm", "Source ↗", project.github));
   const viewBtn = el("button", "btn btn-sm", "View screenshots");
   viewBtn.type = "button";
-  viewBtn.addEventListener("click", () => openLightbox(index, 0));
+  viewBtn.addEventListener("click", () => openLightbox(index, front));
   links.append(viewBtn);
 
+  // One line on what it is, then what I did
+  const about = el("div", "spread-desc");
+  const did = el("ul", "spread-did");
+  did.setAttribute("aria-label", "What I did");
+  project.did.forEach((point) => did.append(el("li", "", point)));
+  about.append(el("p", "", project.desc), did);
+
   info.append(
-    el("span", "spread-num", pad(index + 1)),
     kicker,
     el("h3", "spread-title", project.title),
-    el("p", "spread-desc", project.desc),
+    about,
     meta,
     tags,
     links
@@ -289,13 +393,25 @@ const projectTabs = projects.map((project, i) => {
   const tab = el("button", "project-tab");
   tab.type = "button";
   tab.style.setProperty("--glow", project.glow || "var(--accent)");
-  tab.append(el("span", "project-tab-num", pad(i + 1)), el("span", "project-tab-name", project.short));
+  if (project.ink) tab.style.setProperty("--ink", project.ink);
+  tab.append(el("span", "project-tab-name", project.short));
   tab.addEventListener("click", () => goToProject(i));
   tabsEl.append(tab);
   return tab;
 });
 projectNav.append(prevBtn, tabsEl, nextBtn);
 projectListEl.after(projectNav);
+
+// Each project lights the whole section in its colour; switching fades one into the next.
+const washEl = el("div", "project-wash");
+washEl.setAttribute("aria-hidden", "true");
+const washes = projects.map((project) => {
+  const wash = el("i");
+  wash.style.setProperty("--glow", project.glow || "var(--accent)");
+  washEl.append(wash);
+  return wash;
+});
+document.getElementById("projects").prepend(washEl);
 
 let activeProject = 0;
 let stageSeen = false;
@@ -312,6 +428,8 @@ function showProject(index, instant = false) {
     tab.classList.toggle("is-active", i === index);
     tab.setAttribute("aria-current", i === index ? "true" : "false");
   });
+
+  washes.forEach((wash, i) => wash.classList.toggle("is-on", i === index));
 
   clearTimeout(swapTimer);
   projectRows.forEach((row) => {
@@ -358,13 +476,13 @@ projectListEl.addEventListener("pointerup", (event) => {
   const dx = event.clientX - swipeStart.x;
   const dy = event.clientY - swipeStart.y;
   swipeStart = null;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) showProject(activeProject + (dx < 0 ? 1 : -1));
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) goToProject(activeProject + (dx < 0 ? 1 : -1));
 });
 projectListEl.addEventListener("pointercancel", () => { swipeStart = null; });
 
 /* Desktop: the section pins in place and each screen of scrolling moves one project.
    Invisible snap points (one per project) make each step settle cleanly. */
-const pinQuery = window.matchMedia("(min-width: 900px) and (min-height: 640px)");
+const pinQuery = window.matchMedia("(min-width: 900px) and (min-height: 540px)");
 const projectsPinned = () => projectsSection.classList.contains("is-pinned");
 projectsSection.style.setProperty("--project-count", projectRows.length);
 const snapPoints = projectRows.map((_, i) => {
@@ -392,6 +510,9 @@ function goToProject(index) {
   index = (index + count) % count;
   if (!projectsPinned()) {
     showProject(index);
+    // Switched from further down (swipe while reading): bring the new project's top into view
+    const top = projectNav.getBoundingClientRect().top - topbarHeight() - 12;
+    if (top < 0) window.scrollBy({ top, behavior: reducedMotion.matches ? "auto" : "smooth" });
     return;
   }
   const top = projectsSection.getBoundingClientRect().top + window.scrollY + index * window.innerHeight;
@@ -414,7 +535,7 @@ pinQuery.addEventListener("change", updatePin);
    extra stops inside sections taller than the screen,
    and one stop per pinned project.
    ========================================================= */
-const pagedQuery = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 900px) and (min-height: 640px)");
+const pagedQuery = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 900px) and (min-height: 540px)");
 const pagingOn = () => pagedQuery.matches && !reducedMotion.matches;
 const topbarHeight = () => document.querySelector(".topbar")?.offsetHeight || 0;
 
@@ -549,8 +670,77 @@ document.addEventListener("keydown", (event) => {
   pageStep(down ? 1 : -1);
 });
 
+/* The hero's "View projects" button: a ride instead of a jump. From the top it plays the
+   desk intro (js/hero3d.js) into the monitor, then travels down through Who I am and How I
+   work, easing off as each one passes, and stops at the first project. Scrolling, a tap or
+   a key takes over at any point. */
+// Where the page rests when it shows a section
+function restAt(node) {
+  const bar = topbarHeight(), top = node.getBoundingClientRect().top + window.scrollY, h = node.offsetHeight, avail = window.innerHeight - bar;
+  if (node === projectsSection && projectsPinned()) return top;
+  return h <= avail ? top - bar - (avail - h) / 2 : top - bar;
+}
+function rideTo(section) {
+  const root = document.documentElement;
+  const from = window.scrollY;
+  const between = [...document.querySelectorAll("main > section")].map((node) => [node, restAt(node)]).filter(([node, y]) => node !== section && y > from + 200 && y < restAt(section) - 200).map(([, y]) => y);
+  const stops = [from, ...between, restAt(section)].map(Math.round);
+  const legs = stops.length - 1;
+  cancelAnimationFrame(glideFrame);
+  root.style.scrollBehavior = "auto";
+  root.style.scrollSnapType = "none";
+  gliding = true;
+  glideTarget = stops.at(-1);
+  const began = performance.now(), duration = 1000 * legs + 250;
+  const takeOver = ["touchstart", "pointerdown", "keydown", "wheel"];
+  const end = () => {
+    cancelAnimationFrame(glideFrame);
+    takeOver.forEach((type) => window.removeEventListener(type, end, true));
+    root.style.scrollBehavior = "";
+    root.style.scrollSnapType = "";
+    root.classList.remove("riding");
+    if (gliding && glideTarget === stops.at(-1)) gliding = false;
+  };
+  const step = (now) => {
+    const t = Math.min(1, (now - began) / duration) * legs;
+    const leg = Math.min(legs - 1, Math.floor(t)), k = t - leg;
+    const eased = k - (0.94 * Math.sin(2 * Math.PI * k)) / (2 * Math.PI); // slow at both ends of every leg
+    window.scrollTo(0, stops[leg] + (stops[leg + 1] - stops[leg]) * eased);
+    if (t < legs) glideFrame = requestAnimationFrame(step);
+    else end();
+  };
+  takeOver.forEach((type) => window.addEventListener(type, end, { capture: true, passive: true }));
+  glideFrame = requestAnimationFrame(step);
+}
+const viewProjects = document.querySelector('.hero .btn[href="#projects"]');
+["pointerenter", "focus", "touchstart"].forEach((type) => viewProjects?.addEventListener(type, () => {
+  if (!reducedMotion.matches) window.heroIntro?.prepare();
+}, { passive: true }));
+viewProjects?.addEventListener("click", async (event) => {
+  if (reducedMotion.matches || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  if (window.heroIntro?.busy) return;
+  htmlEl.classList.add("riding"); // heavy background work waits for this to go
+  hideBar();
+  // From the top: fly into his screen, which opens the projects. From anywhere else: ride the page.
+  const flewIn = await window.heroIntro?.play(1.25, Math.round(restAt(projectsSection)));
+  history.pushState(null, "", "#projects");
+  if (flewIn) htmlEl.classList.remove("riding");
+  else rideTo(projectsSection);
+});
+
 showProject(0, true);
 updatePin();
+
+// Once the page has settled, load and decode the project screenshots one at a time,
+// so arriving at a project doesn't stall the scroll.
+window.addEventListener("load", () => bootDone.then(() => setTimeout(async () => {
+  for (const img of projectListEl.querySelectorAll("img")) {
+    while (htmlEl.classList.contains("riding")) await wait(200); // not in the middle of the ride
+    img.loading = "eager";
+    try { await img.decode(); } catch { /* a missing image shows its own fallback */ }
+  }
+}, 1500)));
 
 if (reducedMotion.matches || !("IntersectionObserver" in window)) {
   stageSeen = true;
@@ -748,7 +938,7 @@ function initCopyEmail() {
     clearTimeout(resetTimer);
     resetTimer = setTimeout(() => {
       label.textContent = "Copy email";
-      status.textContent = "";
+      if (!button.hasAttribute("aria-disabled")) status.textContent = "";
     }, 2500);
   });
 }
@@ -936,15 +1126,19 @@ document.querySelectorAll(".reveal").forEach((node, i) => {
    ACTIVE TAB + STATUS BAR
    ========================================================= */
 const navLinks = document.querySelectorAll(".nav-link");
+let moveLens = () => {}; // initSectionBar: slides the highlight to the current section
 const statusSectionEl = document.getElementById("status-section");
 const statusClockEl = document.getElementById("status-clock");
 
 function setActiveSection(id) {
+  const place = id === "process" ? "about" : id; // "How I work" has no button of its own, it belongs to About
   navLinks.forEach((link) => {
-    link.setAttribute("aria-current", link.getAttribute("href") === `#${id}` ? "true" : "false");
+    link.setAttribute("aria-current", link.getAttribute("href") === `#${place}` ? "true" : "false");
   });
-  const tab = document.querySelector(`.nav-link[href="#${id}"]`);
-  if (tab) statusSectionEl.textContent = tab.dataset.file;
+  moveLens();
+  htmlEl.dataset.mood = id; // css/style.css: each section has its own background light
+  const file = document.getElementById(id)?.dataset.file;
+  if (file) statusSectionEl.textContent = file;
 }
 
 const sectionObserver = new IntersectionObserver((entries) => {
@@ -966,33 +1160,89 @@ setInterval(tickClock, 30000);
 
 
 /* =========================================================
-   DOCK: macOS-style magnification
+   SECTION BAR: a glass lens marks the current section. The bar slides away while you
+   scroll down and only returns once the page has really come to rest, so slow scrolling
+   never makes it blink. Scrolling up brings it back straight away.
    ========================================================= */
-function initDock() {
-  const dock = document.getElementById("dock");
-  if (!dock) return;
-  const items = [...dock.querySelectorAll(".dock-item")];
-  const canHover = window.matchMedia("(hover: hover)").matches;
-  if (!canHover || reducedMotion.matches) return;
+let hideBar = () => {};
+(function initSectionBar() {
+  const bar = document.getElementById("dock");
+  if (!bar) return;
+  const lens = bar.querySelector(".dock-lens");
+  const links = [...bar.querySelectorAll(".nav-link")];
 
-  const reach = 150; // pixels from the pointer where icons still grow
-  const maxScale = 1.55;
+  let marked = null;
+  moveLens = () => {
+    const link = links.find((item) => item.getAttribute("aria-current") === "true");
+    lens.classList.toggle("is-on", !!link);
+    if (link) {
+      const jump = !marked || link === marked; // appearing or resizing: no slide
+      if (jump) lens.style.transition = "opacity .25s";
+      lens.style.width = `${link.offsetWidth}px`;
+      lens.style.transform = `translateX(${link.offsetLeft}px)`;
+      if (jump) { void lens.offsetWidth; lens.style.transition = ""; }
+      else if (!reducedMotion.matches) lens.animate([{ scale: "1 1" }, { scale: "1.08 .88", offset: 0.35 }, { scale: "1 1" }], { duration: 480, easing: "ease-out" });
+    }
+    marked = link || null;
+  };
+  moveLens();
+  new ResizeObserver(() => moveLens()).observe(bar);
 
-  dock.addEventListener("pointermove", (event) => {
-    items.forEach((item) => {
-      const rect = item.getBoundingClientRect();
-      const distance = Math.abs(event.clientX - (rect.left + rect.width / 2));
-      const strength = Math.max(0, 1 - distance / reach);
-      const scale = 1 + (maxScale - 1) * Math.cos((1 - strength) * Math.PI / 2) ** 2 * (strength > 0 ? 1 : 0);
-      item.style.setProperty("--dock-scale", scale.toFixed(3));
-    });
-  });
+  const REST = 1100; // ms without any movement before it counts as stopped
+  const DOWN = 8;    // px down before it hides
+  const UP = 24;     // px up before it returns
+  let away = false, timer = 0, movedAt = 0, touching = false, own = false;
+  const place = () => Math.min(Math.max(0, window.scrollY), document.documentElement.scrollHeight - window.innerHeight); // without the rubber band
+  let turn = place(), last = turn; // where the current direction began
 
-  dock.addEventListener("pointerleave", () => {
-    items.forEach((item) => item.style.setProperty("--dock-scale", "1"));
-  });
-}
-initDock();
+  const show = () => { away = false; bar.classList.remove("is-away"); };
+  const moving = () => touching || gliding || window.heroIntro?.busy || htmlEl.classList.contains("riding");
+  function rest() {
+    const now = performance.now();
+    if (moving()) movedAt = now;
+    const left = movedAt + REST - now;
+    if (left > 0) { timer = setTimeout(rest, moving() ? 120 : left); return; } // a finger or a glide is watched closely
+    timer = 0;
+    own = false;
+    turn = last = place();
+    show();
+  }
+  const moved = () => { movedAt = performance.now(); if (!timer) timer = setTimeout(rest, REST); };
+  hideBar = () => {
+    moved();
+    if (away || own || bar.querySelector(":focus-visible")) return;
+    away = true;
+    bar.classList.add("is-away");
+  };
+
+  window.addEventListener("scroll", () => {
+    const y = place();
+    if (y === last) return;
+    if ((y > last) !== (last > turn)) turn = last; // changed direction
+    last = y;
+    moved();
+    if (y - turn > DOWN) hideBar();
+    else if (away && turn - y > UP) show();
+  }, { passive: true });
+  window.addEventListener("wheel", (event) => {
+    if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || document.querySelector("dialog[open]")) return;
+    own = false;
+    if (away) moved();
+    // The desk intro starts before the page itself moves
+    if (event.deltaY > 0 && window.heroIntro?.busy) hideBar();
+  }, { passive: true });
+  const touch = (event) => { touching = event.touches.length > 0; if (away) moved(); };
+  // The end is heard on the touched element itself: if it is redrawn under the finger (the
+  // typing terminal), the event no longer reaches the window
+  window.addEventListener("touchstart", (event) => {
+    touch(event);
+    ["touchend", "touchcancel"].forEach((type) => event.target.addEventListener(type, touch, { passive: true, once: true }));
+  }, { passive: true });
+
+  // Picking a section from the bar keeps it in view for the trip; so does reaching it with Tab
+  bar.addEventListener("click", (event) => { if (event.target.closest("a")) { own = true; moved(); } });
+  bar.addEventListener("focusin", () => { if (bar.querySelector(":focus-visible")) show(); });
+})();
 
 /* =========================================================
    THEME TRANSITIONS
@@ -1166,6 +1416,34 @@ applyTheme(htmlEl.classList.contains("dark"));
 themeToggleBtn.addEventListener("click", () => toggleTheme());
 
 /* =========================================================
+   ANIMATIONS ON / OFF
+   Many Windows laptops ship with animation effects off, which browsers report as
+   "reduce motion". The site respects that, but offers a one-click override.
+   ========================================================= */
+function setMotion(on) {
+  try { localStorage.motion = on ? "on" : "off"; } catch (e) { /* private mode */ }
+  location.reload(); // every effect is wired up once at load
+}
+
+(function initMotionPrompt() {
+  let choice = null;
+  try { choice = localStorage.motion; } catch (e) { /* private mode */ }
+  if (!reducedMotion.matches || choice) return;
+  const pill = el("div", "motion-pill");
+  pill.setAttribute("role", "status");
+  const turnOn = el("button", "motion-pill-on", "Turn on");
+  const keepOff = el("button", "motion-pill-off", "Keep off");
+  turnOn.type = keepOff.type = "button";
+  turnOn.addEventListener("click", () => setMotion(true));
+  keepOff.addEventListener("click", () => {
+    try { localStorage.motion = "off"; } catch (e) { /* private mode */ }
+    pill.remove();
+  });
+  pill.append(el("span", "", "Your system has animations off."), turnOn, keepOff);
+  bootDone.then(() => document.body.append(pill));
+})();
+
+/* =========================================================
    COMMAND PALETTE
    ========================================================= */
 const paletteEl = document.getElementById("palette");
@@ -1184,8 +1462,11 @@ const ICONS = {
 function scrollToTarget(selector) {
   const target = document.querySelector(selector);
   if (!target) return;
-  target.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
-  if (target.classList.contains("project-spread")) {
+  const isProject = target.classList.contains("project-spread");
+  // On phones only the open project is laid out, so scroll to the section instead
+  const scrollEl = isProject && !projectsPinned() ? projectsSection : target;
+  scrollEl.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "start" });
+  if (isProject) {
     goToProject(projectRows.indexOf(target));
     return;
     target.classList.add("is-targeted");
@@ -1198,12 +1479,12 @@ function openUrl(url) {
 }
 
 const commands = [
-  ...[...document.querySelectorAll(".nav-link")].map((tab) => ({
+  ...[...document.querySelectorAll("main > section[data-file]")].map((section) => ({
     group: "Sections",
     kind: "section",
-    label: tab.dataset.file,
-    hint: tab.getAttribute("href"),
-    run: () => scrollToTarget(tab.getAttribute("href")),
+    label: section.dataset.file,
+    hint: `#${section.id}`,
+    run: () => scrollToTarget(`#${section.id}`),
   })),
   ...projects.map((project) => ({
     group: "Projects",
@@ -1214,9 +1495,10 @@ const commands = [
   })),
   { group: "Links", kind: "link", label: "GitHub", hint: "github.com/clarencze", run: () => openUrl("https://github.com/clarencze") },
   { group: "Links", kind: "link", label: "LinkedIn", hint: "linkedin.com", run: () => openUrl("https://www.linkedin.com/in/clarence-aquino-3b7141417/") },
-  { group: "Links", kind: "link", label: "Send an email", hint: "mail", run: () => mailLink?.click() },
+  { group: "Links", kind: "link", label: "Send an email", hint: "mail", run: () => { if (mailLink) window.location.href = mailLink.href; } },
   { group: "Links", kind: "link", label: "Résumé (PDF)", hint: "pdf", run: () => openUrl("assets/Clarence_Aquino_Resume.pdf") },
   { group: "Actions", kind: "action", label: "Toggle light / dark theme", hint: "theme", run: () => toggleTheme() },
+  { group: "Actions", kind: "action", label: reducedMotion.matches ? "Turn animations on" : "Turn animations off", hint: "motion", run: () => setMotion(reducedMotion.matches) },
 ];
 
 let visibleCommands = [];
@@ -1314,7 +1596,6 @@ paletteEl.addEventListener("close", () => {
 });
 
 document.getElementById("palette-open").addEventListener("click", openPalette);
-document.getElementById("status-palette").addEventListener("click", openPalette);
 
 document.addEventListener("keydown", (event) => {
   const typing = event.target.closest?.("input, textarea, [contenteditable]");
@@ -1330,15 +1611,128 @@ document.addEventListener("keydown", (event) => {
 
 
 /* =========================================================
-   HOW I WORK: power up the trace when it comes into view
+   HOW I WORK: a circuit board. The traces are drawn between the chips wherever the
+   layout puts them (across on desktop, down on phones). When the section comes into view
+   the board powers up, then a pulse keeps travelling and each chip lights as it passes.
    ========================================================= */
 (function initFlow() {
   const flow = document.querySelector(".flow");
-  if (!flow) return;
+  const svg = flow?.querySelector(".flow-trace");
+  if (!flow || !svg) return;
+  const chips = [...flow.querySelectorAll(".flow-chip")];
+  const NS = "http://www.w3.org/2000/svg";
+  const make = (name, attrs) => {
+    const node = document.createElementNS(NS, name);
+    Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
+    return node;
+  };
+
+  function draw() {
+    const box = flow.getBoundingClientRect();
+    if (!box.width) return;
+    // offsetLeft/Top ignore the hover lift and the section's shrink on scroll
+    const at = chips.map((chip) => {
+      const step = chip.parentElement;
+      return { x: step.offsetLeft + chip.offsetLeft, y: step.offsetTop + chip.offsetTop, w: chip.offsetWidth, h: chip.offsetHeight };
+    });
+    const W = flow.offsetWidth, H = flow.offsetHeight;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.replaceChildren();
+    const down = at[1].y > at[0].y + 10; // stacked on phones
+    const vias = [];
+    let main = "", side = "";
+    const last = at.length - 1;
+    at.forEach((a, i) => {
+      const next = at[i + 1];
+      if (down) {
+        const x = a.x + a.w / 2, y = a.y + a.h;
+        if (!next) return;
+        const end = next.y, j = 10;
+        main += `M${x} ${y}V${end}`;
+        side += `M${x - 14} ${y}v${j}l-6 6V${end - j - 6}l6 6V${end}M${x + 14} ${y}v14`;
+        vias.push([x + 14, y + 18]);
+        return;
+      }
+      const y = a.y + a.h / 2, x = a.x + a.w;
+      const end = next ? next.x : W;
+      const gap = end - x;
+      // the main trace steps up or down at 45 degrees and comes back, like a routed board
+      const bend = Math.min(18, a.h / 4) * (i % 2 ? 1 : -1), size = Math.abs(bend);
+      const p1 = x + gap * 0.2, p2 = end - gap * 0.2;
+      main += `M${x} ${y}H${p1}l${size} ${bend}H${p2 - size}l${size} ${-bend}H${end}`;
+      // quieter traces beside it, ending in vias
+      const s = -bend;
+      side += `M${x} ${y + s}H${x + gap * 0.34}l${size} ${s}H${x + gap * 0.62}`;
+      vias.push([x + gap * 0.62 + 4, y + s * 2]);
+      side += `M${end} ${y + s}H${end - gap * 0.16}l-${size * 0.6} ${s * 0.6}H${end - gap * 0.26}`;
+      if (next) vias.push([end - gap * 0.26 - 4, y + s * 1.6]);
+      side += `M${a.x + a.w * 0.3} ${a.y}V${a.y - 16}l12 -12H${x + gap * 0.3}`;
+      vias.push([x + gap * 0.3 + 4, a.y - 28]);
+      if (i === last) vias.push([W - 1, y]);
+    });
+    svg.append(
+      make("path", { class: "trace-side", d: side }),
+      make("path", { class: "trace-base", d: main }),
+      make("path", { class: "trace-live", d: main, pathLength: 1 })
+    );
+    vias.forEach(([cx, cy]) => svg.append(make("circle", { class: "trace-via", cx, cy, r: 4 })));
+    // One pulse per gap; they run one after another so it reads as a single spark
+    main.split("M").filter(Boolean).forEach((d, i) => {
+      const pulse = make("path", { class: "trace-pulse", d: `M${d}`, pathLength: 100 });
+      pulse.style.setProperty("--i", i);
+      svg.append(pulse);
+    });
+  }
+  draw();
+  document.fonts?.ready.then(draw);
+  new ResizeObserver(draw).observe(flow);
+
   if (reducedMotion.matches) { flow.classList.add("is-on"); return; }
   new IntersectionObserver(([entry]) => {
     flow.classList.toggle("is-on", entry.isIntersecting);
-  }, { threshold: 0.45 }).observe(flow);
+  }, { threshold: 0.35 }).observe(flow);
+})();
+
+/* =========================================================
+   FOOTER: the big RENZ is a neon sign. It flickers on when you reach it, and each letter
+   lights up as the pointer (or a tap) touches it, then cools down.
+   ========================================================= */
+let powerSign = () => {}; // the plug in the contact section switches the sign on for good
+(function initNeon() {
+  const sign = document.querySelector(".footer-wordmark");
+  const word = sign?.querySelector("span");
+  if (!word) return;
+  const letters = [...word.textContent].map((char, i) => {
+    const letter = el("b", "neon", char);
+    letter.dataset.letter = char;
+    letter.style.setProperty("--i", i);
+    return letter;
+  });
+  word.replaceChildren(...letters);
+  // No power, no light: the letters only answer the pointer once the plug is in
+  const flicker = (letter) => {
+    if (!letter.classList.contains("is-on") || reducedMotion.matches) return;
+    letter.animate([{ opacity: 1 }, { opacity: 0.2, offset: 0.2 }, { opacity: 0.8, offset: 0.4 }, { opacity: 0.35, offset: 0.55 }, { opacity: 1 }], { duration: 420, pseudoElement: "::after" });
+  };
+  letters.forEach((letter) => {
+    letter.addEventListener("pointerenter", () => flicker(letter));
+    letter.addEventListener("pointerdown", () => flicker(letter));
+  });
+  let onScreen = false, powered = false, ignite = [];
+  const switchOn = (wait) => {
+    ignite.forEach(clearTimeout);
+    ignite = letters.map((letter, i) => setTimeout(() => letter.classList.add("is-on"), wait + i * 220));
+  };
+  powerSign = (on, wait = 0) => {
+    powered = on;
+    ignite.forEach(clearTimeout);
+    if (!on) letters.forEach((letter) => letter.classList.remove("is-on"));
+    else if (onScreen) switchOn(wait);
+  };
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    if (onScreen && powered) switchOn(250);
+  }, { threshold: 0.5 }).observe(word);
 })();
 
 /* =========================================================
@@ -1380,8 +1774,16 @@ document.addEventListener("keydown", (event) => {
     const h = process.offsetHeight;
     return h <= avail ? top - bar - (avail - h) / 2 : top + h - vh;
   }
+  // Phones and tablets scroll on their own thread, so moving How I work from here would lag
+  // behind the finger and shake. There the sheet simply slides over it (CSS sets --cover).
+  const small = window.matchMedia("(max-width: 899px)");
   function update() {
     frame = 0;
+    if (small.matches) {
+      htmlEl.style.removeProperty("--cover");
+      inner.style.translate = "";
+      return;
+    }
     const end = projectsEl.getBoundingClientRect().top + window.scrollY;
     // 120px of slack past the stop: browsers (Safari especially) can settle a few dozen px off it,
     // and that must not start the blur.
@@ -1490,32 +1892,631 @@ document.addEventListener("keydown", (event) => {
 })();
 
 /* =========================================================
-   TECH STACK: endless belts. Copy each row's chips until one set is wider than
-   the row, then double it so translateX(-50%) loops without a seam.
+   TECH STACK: the keyboard. Keys press on hover, tap or by typing on a real keyboard, and
+   the little screen says where each tool was used (worked out from the project list above).
+   "Remove keycaps" pops them all off. Then any keycap can go on any switch, or be left
+   anywhere, by dragging, or by picking one (tap / Enter) and then choosing a spot.
+   js/keyboard3d.js draws it all in 3D (`view`); without WebGL the HTML keyboard is shown.
    ========================================================= */
-(function initBelts() {
-  if (reducedMotion.matches) return;
-  document.querySelectorAll(".belt").forEach((belt) => {
-    const track = belt.querySelector(".belt-track");
-    const win = belt.querySelector(".belt-window");
-    const originals = [...track.children];
-    const copy = () => originals.forEach((li) => {
-      const c = li.cloneNode(true);
-      c.setAttribute("aria-hidden", "true");
-      track.appendChild(c);
-    });
-    let guard = 0;
-    while (track.scrollWidth < win.clientWidth + 40 && guard++ < 12) copy();
-    const set = [...track.children];
-    set.forEach((li) => {
-      const c = li.cloneNode(true);
-      c.setAttribute("aria-hidden", "true");
-      track.appendChild(c);
-    });
-    // same speed for every row (about 45px a second)
-    belt.style.setProperty("--dur", `${(track.scrollWidth / 2 / 45).toFixed(1)}s`);
-    belt.classList.add("is-looping");
+(function initKeyboard() {
+  const stage = document.querySelector(".kbd-stage");
+  if (!stage) return;
+  const kbd = stage.querySelector(".kbd");
+  const plate = stage.querySelector(".kbd-plate");
+  const list = stage.querySelector(".kbd-keys");
+  const lightBar = stage.querySelector(".kbd-light");
+  const screen = stage.querySelector(".kbd-screen");
+  const [screenName, screenInfo] = screen.children;
+  let view = null; // the 3D version, once js/keyboard3d.js is ready
+  const status = document.getElementById("kbd-status");
+  const removeBtn = document.getElementById("kbd-remove");
+  const resetBtn = document.getElementById("kbd-reset");
+
+  const usedIn = (name) => {
+    const word = new RegExp(`(^|[^\\w+])${name.replace(/[.+]/g, "\\$&")}s?($|[^\\w+])`);
+    return projects.filter((p) => p.lang.includes(name)
+      || (name !== "CSS" && word.test([p.desc, ...p.did, ...p.meta.map((m) => m[1])].join(" | ")))).map((p) => p.short);
+  };
+  const join = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
+
+  const keys = [...list.children].map((slot, i) => {
+    const button = slot.firstElementChild;
+    const name = button.querySelector(".key-name").textContent;
+    const used = usedIn(name);
+    const info = button.dataset.layer + (used.length ? ` · used in ${join(used)}` : "");
+    button.setAttribute("aria-label", `${name}. ${info.replace(" · ", ", ")}`);
+    return { i, slot, button, name, info, at: i }; // at: switch number, or { x, y, r } when loose
   });
+
+  // The switches under the caps
+  const socketsEl = el("div", "kbd-sockets");
+  const sockets = keys.map((_, i) => {
+    const socket = el("button", "kbd-socket");
+    socket.type = "button";
+    socket.addEventListener("click", () => { if (picked) placeOn(picked, i); });
+    socketsEl.append(socket);
+    return socket;
+  });
+  socketsEl.inert = true;
+  list.before(socketsEl);
+  const labelSockets = () => sockets.forEach((socket, i) => {
+    const on = keys.find((key) => key.at === i);
+    socket.setAttribute("aria-label", `Switch ${i + 1}, ${on ? on.name : "empty"}`);
+    socket.tabIndex = on ? -1 : 0;
+  });
+
+  /* ---------- pressing ---------- */
+  const idleText = () => (loose ? ["Keycaps off", finePointer ? "Drag them onto any switch, or leave them anywhere" : "Drag one, or tap it and then tap a spot"] : ["28 tools", "Press a key to see where I used it"]);
+  const show = (key) => {
+    const [title, info] = key ? [key.name, key.info] : idleText();
+    say(title, info, key);
+  };
+  function say(title, info, key) {
+    screenName.textContent = title;
+    screenInfo.textContent = info;
+    view?.screen(title, info, key);
+  }
+  const mark = (key, down, lit) => {
+    if (down !== undefined) { key.down = down; key.slot.classList.toggle("is-down", down); }
+    if (lit !== undefined) { key.lit = lit; key.slot.classList.toggle("is-lit", lit); }
+    view?.wake();
+  };
+  const timers = new Map();
+  function press(key, ms = 160) {
+    show(key);
+    mark(key, true, true);
+    (timers.get(key) || []).forEach(clearTimeout);
+    timers.set(key, [
+      setTimeout(() => mark(key, false), ms),
+      setTimeout(() => mark(key, undefined, false), ms + 700),
+    ]);
+  }
+  function hold(key, on) {
+    if (on) { show(key); (timers.get(key) || []).forEach(clearTimeout); }
+    mark(key, on, on);
+  }
+  function wave() {
+    if (reducedMotion.matches) return;
+    if (view) { view.wave(); return; }
+    lightBar.classList.remove("is-sweeping");
+    void lightBar.offsetWidth;
+    lightBar.classList.add("is-sweeping");
+    const width = plate.offsetWidth || 1;
+    keys.forEach((key) => {
+      if (typeof key.at !== "number") return;
+      const x = sockets[key.at].offsetLeft / width;
+      setTimeout(() => { key.slot.classList.add("is-down"); setTimeout(() => key.slot.classList.remove("is-down"), 150); }, 120 + x * 800);
+    });
+  }
+
+  /* ---------- where each cap sits ---------- */
+  let loose = false;   // the board is flat and caps can be moved
+  let picked = null;
+  let top = 10;        // the last one touched lies on top
+  // Measured once and reused, because asking the browser again for every cap is slow.
+  // Forgotten (geo = null) whenever the board changes size.
+  let geo = null;
+  const measure = () => {
+    if (geo) return geo;
+    const w = sockets[0].offsetWidth, h = sockets[0].offsetHeight;
+    const ox = socketsEl.offsetLeft, oy = socketsEl.offsetTop;
+    const l = -(kbd.offsetLeft + plate.offsetLeft), t = -(kbd.offsetTop + plate.offsetTop);
+    geo = {
+      w, h,
+      spots: sockets.map((s) => ({ x: ox + s.offsetLeft, y: oy + s.offsetTop })),
+      area: { l, t, r: l + stage.offsetWidth - w, b: t + stage.offsetHeight - h }, // where a loose cap may lie
+      side: kbd.offsetLeft,                          // free space beside the board
+      under: kbd.offsetHeight - (kbd.offsetTop + plate.offsetTop) + 24,
+    };
+    return geo;
+  };
+  const home = (i) => measure().spots[i];
+  const size = measure;
+  const area = () => measure().area;
+  const point = (key) => {
+    if (typeof key.at === "number") return { ...home(key.at), r: 0 };
+    const a = area();
+    return { x: a.l + (a.r - a.l) * key.at.x, y: a.t + (a.b - a.t) * key.at.y, r: key.at.r };
+  };
+  const toLoose = (x, y, r) => {
+    const a = area();
+    const part = (v, from, to) => Math.min(1, Math.max(0, (v - from) / (to - from || 1)));
+    return { x: part(x, a.l, a.r), y: part(y, a.t, a.b), r };
+  };
+  function put(key, at) {
+    if (view) { synced = false; queueMicrotask(syncView); return; } // once per change, however many caps moved
+    at ??= point(key);
+    const from = home(key.i);
+    const still = at.x === from.x && at.y === from.y && !at.r;
+    key.slot.style.transform = still ? "" : `translate(${at.x - from.x}px, ${at.y - from.y}px) rotate(${at.r || 0}deg)`;
+    key.slot.classList.toggle("is-off", typeof key.at !== "number");
+  }
+  let synced = true;
+  function syncView() { if (view && !synced) { synced = true; view.sync(); } }
+  const custom = () => keys.some((key) => key.at !== key.i);
+  function refresh() {
+    labelSockets();
+    removeBtn.hidden = loose;
+    resetBtn.hidden = !loose && !custom();
+    resetBtn.textContent = loose ? "Put them back" : "Reset layout";
+  }
+  function setLoose(on) {
+    loose = on;
+    stage.classList.toggle("is-loose", on);
+    geo = null;
+    socketsEl.inert = !on;
+    if (!on) pick(null);
+    refresh();
+    show(null);
+    view?.loosen();
+  }
+  // Every switch filled again: tip the keyboard back up so it can be typed on
+  function settle() {
+    refresh();
+    if (keys.every((key) => typeof key.at === "number")) {
+      setLoose(false);
+      if (custom()) say("Your layout", "Nice. Now try typing on it");
+      setTimeout(wave, 450);
+    }
+  }
+  function pick(key) {
+    picked?.slot.classList.remove("is-picked");
+    picked = key;
+    view?.wake();
+    if (!key) return;
+    key.slot.classList.add("is-picked");
+    key.slot.style.zIndex = ++top;
+    show(key);
+    status.textContent = `${key.name} picked up. Choose a switch.`;
+  }
+  function placeOn(key, i) {
+    const other = keys.find((k) => k.at === i && k !== key);
+    if (other) { other.at = key.at; put(other); } // swap places
+    key.at = i;
+    const hadFocus = picked === key;
+    pick(null);
+    put(key);
+    press(key);
+    status.textContent = `${key.name} placed on switch ${i + 1}${other ? `, swapped with ${other.name}` : ""}.`;
+    if (hadFocus) key.button.focus({ preventScroll: true });
+    settle();
+  }
+  const placeLoose = (key, x, y) => placeAt(key, toLoose(x, y, Math.random() * 16 - 8));
+  function placeAt(key, at) {
+    key.at = at;
+    pick(null);
+    put(key);
+    refresh();
+  }
+
+  removeBtn.addEventListener("click", () => {
+    setLoose(true);
+    if (view) {
+      const spots = view.scatter();
+      [...keys].sort(() => Math.random() - 0.5).forEach((key, n) => { key.at = spots[n]; put(key); });
+      afterRemoving();
+      return;
+    }
+    const { w, h } = size(), a = area();
+    const { side, under } = measure();
+    const beside = side > w * 1.6;
+    const order = [...keys].sort(() => Math.random() - 0.5);
+    // Loose rows with some wobble, so it looks tipped out but every name can still be read
+    const wobble = (amount) => (Math.random() - 0.5) * amount;
+    const piles = beside ? 2 : 1;
+    const each = order.length / piles;
+    const span = beside ? side - w * 0.1 : a.r - a.l + w;
+    const cols = Math.max(1, Math.min(7, Math.floor(span / (w * 0.86))));
+    const rows = Math.ceil(each / cols);
+    const from = beside ? a.t : under;
+    order.forEach((key, n) => {
+      const pile = Math.floor(n / each), slot = n % each;
+      const col = slot % cols, row = Math.floor(slot / cols);
+      const across = cols > 1 ? (col / (cols - 1)) * (span - w) : 0;
+      const x = (pile ? a.r - (span - w) : a.l) + across + wobble(w * 0.14);
+      const y = from + ((a.b - from) * row) / Math.max(1, rows - 1) + wobble(h * 0.16);
+      key.at = toLoose(x, y, wobble(22));
+      key.slot.style.zIndex = top + order.length - n; // upper rows on top: names sit at the bottom of a cap
+      key.slot.style.transitionDelay = `${n * 14}ms`;
+      put(key);
+    });
+    top += order.length;
+    setTimeout(() => keys.forEach((key) => { key.slot.style.transitionDelay = ""; }), 1000);
+    afterRemoving();
+  });
+  function afterRemoving() {
+    refresh();
+    status.textContent = "All keycaps are off. Pick one, then choose a switch.";
+    resetBtn.focus({ preventScroll: true });
+  }
+  resetBtn.addEventListener("click", () => {
+    keys.forEach((key, n) => {
+      key.at = key.i;
+      key.slot.style.transitionDelay = `${n * 12}ms`;
+      put(key);
+    });
+    setTimeout(() => keys.forEach((key) => { key.slot.style.transitionDelay = ""; key.slot.style.zIndex = ""; }), 950);
+    setLoose(false);
+    if (!view) setTimeout(wave, 800); // in 3D every cap already flashes as it lands
+    status.textContent = "Keycaps are back in their original places.";
+    removeBtn.focus({ preventScroll: true });
+  });
+
+  /* ---------- dragging and tapping ---------- */
+  let drag = null;
+  let justDragged = false;
+  const nearest = (x, y) => {
+    const { w, h } = size();
+    let best = -1, bestD = 1;
+    sockets.forEach((_, i) => {
+      const s = home(i);
+      const d = Math.hypot((x - s.x) / (w * 0.62), (y - s.y) / (h * 0.7));
+      if (d < bestD) { best = i; bestD = d; }
+    });
+    return best;
+  };
+  keys.forEach((key) => {
+    const { button, slot } = key;
+    button.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse" && !loose) hold(key, true); });
+    button.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !drag) { hold(key, false); if (!picked) show(null); } });
+    button.addEventListener("pointerdown", (e) => {
+      if (e.button || drag) return;
+      justDragged = false;
+      // Fingers only drag once the caps are off, so swiping over the keyboard still scrolls the page
+      if (!loose && e.pointerType !== "mouse") return;
+      drag = { key, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, target: -1 };
+      button.setPointerCapture(e.pointerId);
+    });
+    button.addEventListener("pointermove", (e) => {
+      if (!drag || drag.key !== key || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.moved) {
+        if (Math.hypot(dx, dy) < 7) return;
+        drag.moved = true;
+        hold(key, false);
+        pick(null);
+        drag.from = point(key);
+        if (!loose) setLoose(true);
+        show(key);
+        slot.classList.add("is-held");
+        slot.style.zIndex = ++top;
+      }
+      const a = area();
+      drag.at = { x: Math.min(a.r, Math.max(a.l, drag.from.x + dx)), y: Math.min(a.b, Math.max(a.t, drag.from.y + dy)), r: 0 };
+      put(key, drag.at);
+      const target = nearest(drag.at.x, drag.at.y);
+      if (target !== drag.target) {
+        sockets[drag.target]?.classList.remove("is-target");
+        sockets[target]?.classList.add("is-target");
+        drag.target = target;
+      }
+    });
+    const drop = (e) => {
+      if (!drag || drag.key !== key || e.pointerId !== drag.id) return;
+      const { moved, at, target } = drag;
+      drag = null;
+      if (!moved) return;
+      justDragged = true;
+      setTimeout(() => { justDragged = false; }, 60);
+      slot.classList.remove("is-held");
+      sockets[target]?.classList.remove("is-target");
+      if (target >= 0) placeOn(key, target);
+      else placeLoose(key, at.x, at.y);
+    };
+    button.addEventListener("pointerup", drop);
+    button.addEventListener("pointercancel", drop);
+    button.addEventListener("click", (e) => {
+      if (justDragged) return;
+      if (!loose) { press(key); return; }
+      if (picked === key) pick(null);
+      else if (picked && typeof key.at === "number") placeOn(picked, key.at);
+      else {
+        pick(key);
+        // Picked with Enter or Space: go straight to the first empty switch, Tab moves to the next
+        if (!e.detail) sockets.find((socket) => !socket.tabIndex)?.focus({ preventScroll: true });
+      }
+    });
+  });
+  // With a cap picked up, a tap on an empty spot puts it down there
+  stage.addEventListener("click", (e) => {
+    if (view || !picked || e.target.closest("button")) return;
+    const box = plate.getBoundingClientRect(), { w, h } = size();
+    placeLoose(picked, e.clientX - box.left - w / 2, e.clientY - box.top - h / 2);
+  });
+
+  /* ---------- typing on a real keyboard ---------- */
+  let onScreen = false, seen = false, lastLetter = "", turn = 0;
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && picked) { picked.button.focus({ preventScroll: true }); pick(null); show(null); return; }
+    if (!onScreen || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !/^[a-z]$/i.test(e.key)) return;
+    if (document.querySelector("dialog[open]") || e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    const letter = e.key.toLowerCase();
+    const matches = keys.filter((key) => key.name[0].toLowerCase() === letter && typeof key.at === "number");
+    if (!matches.length) return;
+    turn = letter === lastLetter ? turn + 1 : 0; // P again: the next tool that starts with P
+    lastLetter = letter;
+    press(matches[turn % matches.length]);
+  });
+  new IntersectionObserver(([entry]) => {
+    onScreen = entry.isIntersecting;
+    if (onScreen && !seen) { seen = true; if (view) view.enter(); else setTimeout(wave, 350); }
+  }, { threshold: 0.4 }).observe(stage);
+  // Paint the caps a screen early, so scrolling to them stays smooth
+  new IntersectionObserver(([entry]) => stage.classList.toggle("is-near", entry.isIntersecting), { rootMargin: "100% 0px" }).observe(stage);
+  new ResizeObserver(() => { geo = null; if (!drag && !view) keys.forEach((key) => put(key)); }).observe(stage);
+  refresh();
+
+  window.keyboardBoard = {
+    stage, keys, sockets, press, hold, show, wave, pick, placeOn, placeAt, setLoose,
+    get loose() { return loose; },
+    get picked() { return picked; },
+    attach(v) {
+      keys.forEach((key) => { key.slot.style.transform = ""; });
+      view = v;
+      show(null);
+    },
+    detach() {
+      view = null;
+      geo = null;
+      keys.forEach((key) => put(key));
+    },
+  };
+})();
+
+/* =========================================================
+   CONTACT: the plug. Drag it (or click it) into the socket and power runs along the
+   wires: "connect." lights up, then each link, then the RENZ sign in the footer.
+   ========================================================= */
+(function initPower() {
+  const stage = document.querySelector(".power");
+  if (!stage) return;
+  const svg = stage.querySelector(".power-wires");
+  const plug = stage.querySelector(".power-plug");
+  const socket = stage.querySelector(".power-socket");
+  const [lets, connect] = stage.querySelectorAll(".mask-inner");
+  const linksEl = stage.querySelector(".contact-links");
+  const tiles = [...stage.querySelectorAll(".contact-tile")];
+  const sign = document.querySelector(".footer-wordmark");
+  const NS = "http://www.w3.org/2000/svg";
+  const path = (cls, parent = svg) => {
+    const node = document.createElementNS(NS, "path");
+    node.setAttribute("class", cls);
+    parent.append(node);
+    return node;
+  };
+  const wires = document.createElementNS(NS, "g");
+  svg.append(wires);
+  const cable = ["cable-edge", "cable", "cable-shine"].map((cls) => path(cls));
+  plug.hidden = false;
+
+  // Everything here runs on the plug: without power the buttons and links do nothing
+  // except point at the cable.
+  const powered = [...stage.querySelectorAll(".contact-actions .btn, .contact-tile")];
+  const note = document.getElementById("copy-status");
+  const asleep = "No power yet. Plug in the cable to use these.";
+  function lock(locked) {
+    stage.classList.toggle("is-locked", locked);
+    powered.forEach((node) => {
+      if (locked) node.setAttribute("aria-disabled", "true");
+      else node.removeAttribute("aria-disabled");
+    });
+    if (locked) note.textContent = asleep;
+    else if (note.textContent === asleep) note.textContent = "";
+  }
+  const refuse = (e) => {
+    if (on || !e.target.closest(".contact-actions .btn, .contact-tile")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "click") beg();
+  };
+  stage.addEventListener("click", refuse, true);
+  stage.addEventListener("auxclick", refuse, true); // middle click opens links too
+  stage.addEventListener("dragstart", (e) => { if (!on) e.preventDefault(); });
+  // "Plug me in": the plug wiggles, scrolled into view first if it isn't (phones)
+  function beg() {
+    const box = plug.getBoundingClientRect();
+    const hidden = box.top < 70 || box.bottom > window.innerHeight - 100;
+    if (hidden) plug.scrollIntoView({ behavior: reducedMotion.matches ? "auto" : "smooth", block: "center" });
+    plug.classList.remove("is-begging");
+    void plug.offsetWidth;
+    setTimeout(() => plug.classList.add("is-begging"), hidden ? 450 : 0);
+  }
+  plug.addEventListener("animationend", () => plug.classList.remove("is-begging"));
+  if (!finePointer) plug.querySelector(".power-hint").textContent = "tap or drag to plug in";
+
+  const pos = { x: 0, y: 0, vx: 0, vy: 0 };
+  let rest = { x: 0, y: 0 }, seat = { x: 0, y: 0 }, start = { x: 0, y: 0 };
+  let on = false, held = null, frame = 0, last = 0, goal = null;
+
+  // Offsets inside .power (transforms from the title animation don't count)
+  function offset(node) {
+    let x = 0, y = 0;
+    for (let n = node; n && n !== stage; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return { x, y, w: node.offsetWidth, h: node.offsetHeight };
+  }
+
+  function layout() {
+    const W = stage.offsetWidth;
+    if (!W) return;
+    const wide = window.innerWidth >= 900;
+    const a = offset(lets), b = offset(connect);
+    const sw = socket.offsetWidth, sh = sw * 0.6, pw = plug.offsetWidth, ph = pw * (72 / 132);
+    let sx, sy;
+    if (wide) {
+      sx = b.x - sw - 18;
+      sy = b.y + b.h * 0.5 - sh / 2;
+    } else {
+      sx = W - sw - 14;
+      sy = (a.y + a.h + b.y) / 2 - sh / 2 - 6;
+    }
+    socket.style.transform = `translate(${sx}px, ${sy}px)`;
+    // Seated: the prongs (25% of the plug) are inside the socket
+    seat = { x: sx - pw * 0.76, y: sy + sh / 2 - ph / 2 };
+    start = wide ? { x: a.x + a.w + 6, y: a.y + a.h * 0.52 } : { x: a.x + a.w + 6, y: a.y + a.h * 0.6 };
+    rest = wide
+      ? { x: Math.max(20, Math.min(a.x + a.w * 0.55, seat.x - pw * 1.1)), y: seat.y + 14 }
+      : { x: 22, y: seat.y + 4 };
+    if (!held) Object.assign(pos, on ? seat : rest, { vx: 0, vy: 0 });
+
+    // Wires: socket → each link → the sign
+    wires.replaceChildren();
+    const list = offset(linksEl);
+    const boxes = tiles.map(offset);
+    const signY = sign ? sign.getBoundingClientRect().top - stage.getBoundingClientRect().top - 4 : stage.offsetHeight;
+    const routes = [];
+    if (wide) {
+      const x0 = sx + sw * 0.5, y0 = sy + sh - 4;
+      const under = b.y + b.h;                              // bottom of the big word
+      const bus = under + (list.y - under) * 0.45, mid = W / 2;
+      const firstRow = Math.min(...boxes.map((t) => t.y));
+      boxes.forEach((t) => {
+        const x = t.x + t.w / 2;
+        if (t.y < firstRow + 5) routes.push(`M${x0} ${y0}V${bus}H${x}V${t.y}`);
+        else routes.push(`M${x0} ${y0}V${bus}H${mid}V${t.y - 14}H${x}V${t.y}`);
+      });
+      routes.push(`M${x0} ${y0}V${bus}H${mid}V${signY}`);
+    } else {
+      const x0 = sx + sw - 6, y0 = sy + sh / 2, edge = W - 3;
+      boxes.forEach((t) => routes.push(`M${x0} ${y0}H${edge}V${t.y + t.h / 2}H${t.x + t.w}`));
+      const end = list.y + list.h + 26;
+      routes.push(`M${x0} ${y0}H${edge}V${end}H${W / 2}V${signY}`);
+    }
+    routes.forEach((d) => path("wire", wires).setAttribute("d", d));
+    routes.forEach((d, i) => {
+      const live = path("wire-live", wires);
+      live.setAttribute("d", d);
+      live.setAttribute("pathLength", 1);
+      live.style.setProperty("--t", `${0.1 + i * 0.16}s`);
+    });
+    draw();
+  }
+
+  function draw() {
+    const pw = plug.offsetWidth, ph = pw * (72 / 132);
+    const turnBy = on ? 0 : Math.max(-16, Math.min(16, (pos.y - seat.y) * 0.05 - 6 + pos.vx * 0.25));
+    plug.style.transform = `translate(${pos.x}px, ${pos.y}px) rotate(${turnBy.toFixed(1)}deg)`;
+    // the cable leaves "Let's" to the right and comes into the back of the plug
+    const rad = (turnBy * Math.PI) / 180;
+    const cx = pos.x + pw / 2, cy = pos.y + ph / 2;
+    const tail = { x: cx - (pw / 2 - 5) * Math.cos(rad), y: cy - (pw / 2 - 5) * Math.sin(rad) };
+    const dist = Math.hypot(tail.x - start.x, tail.y - start.y);
+    const bow = Math.max(60, Math.min(170, dist * 0.55));
+    const d = `M${start.x} ${start.y}C${start.x + bow} ${start.y} ${tail.x - bow * Math.cos(rad)} ${tail.y - bow * Math.sin(rad) + 10} ${tail.x} ${tail.y}`;
+    cable.forEach((node) => node.setAttribute("d", d));
+  }
+
+  // The plug swings to its goal on a spring, and stops the loop once it is still
+  function step(now) {
+    const dt = Math.min(2.5, (now - last) / 16.7);
+    last = now;
+    const k = goal === seat ? 0.11 : 0.055, damp = goal === seat ? 0.62 : 0.86;
+    pos.vx = (pos.vx + (goal.x - pos.x) * k * dt) * damp ** dt;
+    pos.vy = (pos.vy + (goal.y - pos.y) * k * dt) * damp ** dt;
+    pos.x += pos.vx * dt;
+    pos.y += pos.vy * dt;
+    const left = Math.hypot(goal.x - pos.x, goal.y - pos.y);
+    if (left < (goal === seat ? 3 : 0.3) && Math.hypot(pos.vx, pos.vy) < (goal === seat ? 4 : 0.2)) {
+      frame = 0;
+      Object.assign(pos, goal, { vx: 0, vy: 0 });
+      if (goal === seat && !on) power(true);
+      draw();
+      return;
+    }
+    draw();
+    frame = requestAnimationFrame(step);
+  }
+  function go(to) {
+    goal = to;
+    if (reducedMotion.matches) {
+      Object.assign(pos, to, { vx: 0, vy: 0 });
+      if (to === seat && !on) power(true);
+      draw();
+      return;
+    }
+    if (!frame) { last = performance.now(); frame = requestAnimationFrame(step); }
+  }
+  const stop = () => { cancelAnimationFrame(frame); frame = 0; };
+
+  let lamps = [];
+  function power(state) {
+    if (on === state) return;
+    on = state;
+    stage.classList.toggle("is-on", on);
+    lock(!on);
+    plug.setAttribute("aria-pressed", String(on));
+    plug.setAttribute("aria-label", on ? "Unplug the cable" : "Plug in the cable");
+    lamps.forEach(clearTimeout);
+    const quick = reducedMotion.matches;
+    if (on) {
+      if (!quick) sparks();
+      lamps = tiles.map((tile, i) => setTimeout(() => tile.classList.add("is-live"), quick ? 0 : 850 + i * 160));
+    } else tiles.forEach((tile) => tile.classList.remove("is-live"));
+    powerSign(on, quick ? 0 : 1500);
+  }
+  function sparks() {
+    const x = seat.x + plug.offsetWidth * 0.8, y = seat.y + plug.offsetWidth * 0.27;
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2 + Math.random() * 0.4, r = 34 + Math.random() * 46;
+      const spark = path("spark");
+      spark.setAttribute("d", `M${x} ${y}l${Math.cos(angle) * 13} ${Math.sin(angle) * 13}`);
+      spark.animate([
+        { transform: `translate(${Math.cos(angle) * 14}px, ${Math.sin(angle) * 14}px)`, opacity: 1 },
+        { transform: `translate(${Math.cos(angle) * r}px, ${Math.sin(angle) * r + 16}px)`, opacity: 0 },
+      ], { duration: 420 + Math.random() * 260, easing: "cubic-bezier(.1, .7, .4, 1)" }).onfinish = () => spark.remove();
+    }
+  }
+
+  let dragged = false;
+  plug.addEventListener("pointerdown", (e) => {
+    if (e.button || held) return;
+    dragged = false;
+    held = { id: e.pointerId, dx: e.clientX - pos.x, dy: e.clientY - pos.y, x: e.clientX, y: e.clientY };
+    plug.setPointerCapture(e.pointerId);
+  });
+  plug.addEventListener("pointermove", (e) => {
+    if (!held || e.pointerId !== held.id) return;
+    if (!dragged && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 6) return;
+    dragged = true;
+    stop();
+    plug.classList.add("is-held");
+    const x = Math.max(-10, Math.min(stage.offsetWidth - plug.offsetWidth * 0.8, e.clientX - held.dx));
+    const y = Math.max(-10, Math.min(stage.offsetHeight - 40, e.clientY - held.dy));
+    const near = Math.hypot(x - seat.x, y - seat.y);
+    if (on && near < 46) return;       // it holds on until it is really pulled
+    if (on) power(false);
+    pos.vx = x - pos.x;
+    pos.x = x;
+    pos.y = y;
+    draw();
+  });
+  const release = (e) => {
+    if (!held || e.pointerId !== held.id) return;
+    held = null;
+    plug.classList.remove("is-held");
+    if (!dragged || on) return;
+    setTimeout(() => { dragged = false; }, 60);
+    pos.vx = pos.vy = 0;
+    go(Math.hypot(pos.x - seat.x, pos.y - seat.y) < plug.offsetWidth * 0.95 ? seat : rest);
+  };
+  plug.addEventListener("pointerup", release);
+  plug.addEventListener("pointercancel", release);
+  plug.addEventListener("click", () => {
+    if (dragged) return;
+    if (on) { power(false); go(rest); } else go(seat);
+  });
+
+  // A small tug on the cable the first time it is seen, so it reads as something to grab
+  let nudged = false;
+  new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting || nudged || on || reducedMotion.matches) return;
+    nudged = true;
+    setTimeout(() => { if (!on && !held && !frame) { pos.vx = 9; pos.vy = -2; go(rest); } }, 1300);
+  }, { threshold: 0.6 }).observe(stage);
+
+  new ResizeObserver(layout).observe(stage);
+  document.fonts?.ready.then(layout);
+  lock(true);
+  layout();
 })();
 
 /* =========================================================
