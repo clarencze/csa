@@ -91,6 +91,18 @@ const mailLink = document.querySelector('#contact a[href^="mailto:"]');
    PROJECT DATA
    ========================================================= */
 const projects = [
+  { // the general view before the projects: a museum hall with one exhibit per project
+    overview: true,
+    slug: "overview",
+    tagline: "All of it at a glance",
+    short: "Overview",
+    title: "Overview",
+    desc: "",
+    did: [],
+    lang: [],
+    meta: [],
+    images: [],
+  },
   {
     slug: "rolled",
     glow: "#FF6B57",
@@ -191,6 +203,7 @@ const projects = [
       ["Hosting", "Vercel"],
     ],
     live: "https://jewelry-finds.vercel.app/",
+    stand: "laptop-dark", // which device it stands on in 3D (js/showroom3d.js)
     images: [
       { src: "assets/img/jewelry-home.webp", label: "Home page" },
       { src: "assets/img/jewelry-about.webp", label: "About section" },
@@ -216,6 +229,7 @@ const projects = [
       ["Platform", "Desktop application"],
       ["Interface", "Interactive GUI"],
     ],
+    stand: "monitor",
     images: [
       { src: "assets/img/dsp-2.webp", label: "FFT and DFT spectrum" },
       { src: "assets/img/dsp-3.webp", label: "Windowing" },
@@ -276,7 +290,43 @@ function keyboardPicture() {
 
 // Each project is an open "spread": details on the left, and on the right its screenshots
 // on a 3D laptop (or, for hardware, as large photos).
+const shotState = []; // per project: [open screenshot, how many times it was switched]
+function overviewSpread(project, index) {
+  const spread = el("article", "project-spread is-overview");
+  spread.id = `project-${project.slug}`;
+  shotState[index] = [0, 0];
+  const real = projects.map((p, i) => [p, i]).filter(([p]) => !p.overview);
+
+  // Framed pictures for when 3D isn't available; js/showroom3d.js builds the hall instead.
+  const shots = el("div", "spread-shots is-group");
+  shots.setAttribute("aria-hidden", "true");
+  // The same choices for keyboards and screen readers: the hall itself shows only names
+  const info = el("div", "spread-info overview-keys");
+  info.append(el("h3", "", project.title));
+  for (const [p, i] of real) {
+    const pic = el("span", "group-pic"), frame = el("span", "group-frame"), img = el("img");
+    Object.assign(img, { src: p.images[0].src, alt: "", loading: "lazy", decoding: "async" });
+    if (p.images[0].focus) img.style.objectPosition = p.images[0].focus;
+    frame.append(img);
+    pic.append(frame, el("span", "group-name", p.short));
+    pic.addEventListener("click", () => goToProject(i));
+    shots.append(pic);
+
+    const button = el("button", "", p.short);
+    button.type = "button";
+    button.dataset.project = i;
+    button.addEventListener("click", () => goToProject(i));
+    button.addEventListener("focus", () => pic.classList.add("is-near"));
+    button.addEventListener("blur", () => pic.classList.remove("is-near"));
+    info.append(button);
+  }
+  spread.append(shots, info);
+  projectListEl.append(spread);
+  return spread;
+}
+
 const projectRows = projects.map((project, index) => {
+  if (project.overview) return overviewSpread(project, index);
   const spread = el("article", "project-spread");
   spread.id = `project-${project.slug}`;
   if (project.glow) spread.style.setProperty("--glow", project.glow);
@@ -331,6 +381,8 @@ const projectRows = projects.map((project, index) => {
     const { label } = project.images[front];
     shotCount.textContent = `${label} · ${front + 1} / ${count}`;
     shots.setAttribute("aria-label", `${project.title}: ${label}, ${front + 1} of ${count}.${count > 1 ? " Show next image." : ""}`);
+    shotState[index] = [front, turns]; // js/showroom3d.js shows the same picture in 3D
+    projectListEl.dispatchEvent(new CustomEvent("shotchange", { bubbles: true, detail: { project: index, front, turns } }));
   };
   arrange();
   shots.addEventListener("click", () => {
@@ -471,6 +523,8 @@ function showProject(index, instant = false) {
   tabsEl.scrollTo({ left: openTab.offsetLeft - tabsEl.offsetLeft - (tabsEl.clientWidth - openTab.offsetWidth) / 2, behavior: instant || reducedMotion.matches ? "instant" : "smooth" });
 
   washes.forEach((wash, i) => wash.classList.toggle("is-on", i === index));
+  projectsSection.classList.toggle("is-hall", !!projects[index].overview);
+  projectListEl.dispatchEvent(new CustomEvent("projectchange", { bubbles: true }));
 
   clearTimeout(swapTimer);
   projectRows.forEach((row) => {
@@ -774,6 +828,18 @@ viewProjects?.addEventListener("click", async (event) => {
 
 showProject(0, true);
 updatePin();
+
+// The 3D showroom (js/showroom3d.js) draws the devices; which project and screenshot is open stays here.
+window.projectStage = {
+  section: projectsSection,
+  list: projectListEl,
+  rows: projectRows,
+  projects,
+  current: () => activeProject,
+  front: (i) => shotState[i][0],
+  shown: (i) => shotState[i],
+  open: goToProject,
+};
 
 // Once the page has settled, load and decode the project screenshots one at a time,
 // so arriving at a project doesn't stall the scroll.
@@ -1654,86 +1720,48 @@ document.addEventListener("keydown", (event) => {
 
 
 /* =========================================================
-   HOW I WORK: a circuit board. The traces are drawn between the chips wherever the
-   layout puts them (across on desktop, down on phones). When the section comes into view
-   the board powers up, then a pulse keeps travelling and each chip lights as it passes.
+   HOW I WORK: one window goes from a conversation to a page people can open. It plays once when the
+   section comes into view and stops on the finished page; picking a step takes over.
    ========================================================= */
-(function initFlow() {
-  const flow = document.querySelector(".flow");
-  const svg = flow?.querySelector(".flow-trace");
-  if (!flow || !svg) return;
-  const chips = [...flow.querySelectorAll(".flow-chip")];
-  const NS = "http://www.w3.org/2000/svg";
-  const make = (name, attrs) => {
-    const node = document.createElementNS(NS, name);
-    Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));
-    return node;
-  };
+(function initMake() {
+  const make = document.querySelector(".make");
+  if (!make) return;
+  const steps = [...make.querySelectorAll(".make-steps li")];
+  const buttons = steps.map((step) => step.querySelector("button"));
+  const last = steps.length - 1;
+  const stay = [4200, 3400, 4400]; // how long each step shows before the next one
+  let stage = 0, timer = 0, done = false;
 
-  function draw() {
-    const box = flow.getBoundingClientRect();
-    if (!box.width) return;
-    // offsetLeft/Top ignore the hover lift and the section's shrink on scroll
-    const at = chips.map((chip) => {
-      const step = chip.parentElement;
-      return { x: step.offsetLeft + chip.offsetLeft, y: step.offsetTop + chip.offsetTop, w: chip.offsetWidth, h: chip.offsetHeight };
-    });
-    const W = flow.offsetWidth, H = flow.offsetHeight;
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.replaceChildren();
-    const down = at[1].y > at[0].y + 10; // stacked on phones
-    const vias = [];
-    let main = "", side = "";
-    const last = at.length - 1;
-    at.forEach((a, i) => {
-      const next = at[i + 1];
-      if (down) {
-        const x = a.x + a.w / 2, y = a.y + a.h;
-        if (!next) return;
-        const end = next.y, j = 10;
-        main += `M${x} ${y}V${end}`;
-        side += `M${x - 14} ${y}v${j}l-6 6V${end - j - 6}l6 6V${end}M${x + 14} ${y}v14`;
-        vias.push([x + 14, y + 18]);
-        return;
-      }
-      const y = a.y + a.h / 2, x = a.x + a.w;
-      const end = next ? next.x : W;
-      const gap = end - x;
-      // the main trace steps up or down at 45 degrees and comes back, like a routed board
-      const bend = Math.min(18, a.h / 4) * (i % 2 ? 1 : -1), size = Math.abs(bend);
-      const p1 = x + gap * 0.2, p2 = end - gap * 0.2;
-      main += `M${x} ${y}H${p1}l${size} ${bend}H${p2 - size}l${size} ${-bend}H${end}`;
-      // quieter traces beside it, ending in vias
-      const s = -bend;
-      side += `M${x} ${y + s}H${x + gap * 0.34}l${size} ${s}H${x + gap * 0.62}`;
-      vias.push([x + gap * 0.62 + 4, y + s * 2]);
-      side += `M${end} ${y + s}H${end - gap * 0.16}l-${size * 0.6} ${s * 0.6}H${end - gap * 0.26}`;
-      if (next) vias.push([end - gap * 0.26 - 4, y + s * 1.6]);
-      side += `M${a.x + a.w * 0.3} ${a.y}V${a.y - 16}l12 -12H${x + gap * 0.3}`;
-      vias.push([x + gap * 0.3 + 4, a.y - 28]);
-      if (i === last) vias.push([W - 1, y]);
-    });
-    svg.append(
-      make("path", { class: "trace-side", d: side }),
-      make("path", { class: "trace-base", d: main }),
-      make("path", { class: "trace-live", d: main, pathLength: 1 })
-    );
-    vias.forEach(([cx, cy]) => svg.append(make("circle", { class: "trace-via", cx, cy, r: 4 })));
-    // One pulse per gap; they run one after another so it reads as a single spark
-    main.split("M").filter(Boolean).forEach((d, i) => {
-      const pulse = make("path", { class: "trace-pulse", d: `M${d}`, pathLength: 100 });
-      pulse.style.setProperty("--i", i);
-      svg.append(pulse);
-    });
+  function show(index) {
+    stage = index;
+    make.dataset.stage = index;
+    steps.forEach((step, i) => step.classList.toggle("is-now", i === index));
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", i === index));
   }
-  draw();
-  document.fonts?.ready.then(draw);
-  new ResizeObserver(draw).observe(flow);
+  function stop() {
+    clearTimeout(timer);
+    make.classList.remove("is-playing");
+  }
+  function play() {
+    clearTimeout(timer);
+    if (stage >= last) { done = true; stop(); return; }
+    make.style.setProperty("--stay", `${stay[stage]}ms`);
+    make.classList.add("is-playing");
+    timer = setTimeout(() => { show(stage + 1); play(); }, stay[stage]);
+  }
+  buttons.forEach((button, i) => button.addEventListener("click", () => { done = true; stop(); show(i); }));
 
-  if (reducedMotion.matches) { flow.classList.add("is-on"); return; }
+  if (reducedMotion.matches || !("IntersectionObserver" in window)) {
+    make.classList.add("is-on");
+    show(last); // no playing: the finished page, and each step on request
+    return;
+  }
+  show(0);
   new IntersectionObserver(([entry]) => {
-    flow.classList.toggle("is-on", entry.isIntersecting);
-  }, { threshold: 0.35 }).observe(flow);
+    if (entry.isIntersecting) make.classList.add("is-on");
+    if (done) return;
+    if (entry.isIntersecting) play(); else stop();
+  }, { threshold: 0.45 }).observe(make);
 })();
 
 /* =========================================================
@@ -1823,7 +1851,7 @@ let powerSign = () => {}; // the plug in the contact section switches the sign o
   function update() {
     frame = 0;
     if (small.matches) {
-      htmlEl.style.removeProperty("--cover");
+      [inner, projectsEl].forEach((node) => node.style.removeProperty("--cover"));
       inner.style.translate = "";
       return;
     }
@@ -1833,7 +1861,7 @@ let powerSign = () => {}; // the plug in the contact section switches the sign o
     const start = Math.max(restY(), end - window.innerHeight) + 120;
     const past = window.scrollY - start;
     const p = end - start > 40 ? Math.min(1, Math.max(0, past / (end - start))) : 0;
-    htmlEl.style.setProperty("--cover", p.toFixed(3));
+    [inner, projectsEl].forEach((node) => node.style.setProperty("--cover", p.toFixed(3)));
     inner.style.translate = p > 0 && p < 1 ? `0 ${(past * 0.5).toFixed(1)}px` : "";
   }
   window.addEventListener("scroll", () => { if (!frame) frame = requestAnimationFrame(update); }, { passive: true });

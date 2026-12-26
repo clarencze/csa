@@ -859,10 +859,11 @@ function init() {
     const g = inPagePixels(galleryTex.image);
     const top = document.querySelector(".topbar")?.offsetHeight || 48, vw = window.innerWidth, vh = window.innerHeight;
     g.fillStyle = v("--bg", "#1f1f24"); g.fillRect(-1e4, -1e4, 3e4, 3e4);
+    const names = document.querySelectorAll(".project-tab-name");
     const items = [...document.querySelectorAll(".project-spread")].map((n, i) => ({
       img: n.querySelector(".shot img"),
-      name: document.querySelectorAll(".project-tab-name")[i]?.textContent || "",
-    }));
+      name: names[i]?.textContent || "",
+    })).filter((item) => item.img); // the overview has no picture of its own
     const cols = vw < 700 ? 1 : items.length > 4 && vw > vh ? 3 : 2, rows = Math.ceil(items.length / cols);
     const pad = Math.max(20, Math.min(vw, vh) * 0.06), gap = pad * 0.5, size = Math.max(15, Math.min(24, vh * 0.028)), text = size * 2;
     const wide = Math.min(vw - pad * 2, (vh - top) * 2.2), left = (vw - wide) / 2;
