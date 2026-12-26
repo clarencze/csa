@@ -863,12 +863,13 @@ function init() {
       img: n.querySelector(".shot img"),
       name: document.querySelectorAll(".project-tab-name")[i]?.textContent || "",
     }));
-    const cols = vw < 700 ? 1 : 2, rows = Math.ceil(items.length / cols);
+    const cols = vw < 700 ? 1 : items.length > 4 && vw > vh ? 3 : 2, rows = Math.ceil(items.length / cols);
     const pad = Math.max(20, Math.min(vw, vh) * 0.06), gap = pad * 0.5, size = Math.max(15, Math.min(24, vh * 0.028)), text = size * 2;
     const wide = Math.min(vw - pad * 2, (vh - top) * 2.2), left = (vw - wide) / 2;
     const cw = (wide - gap * (cols - 1)) / cols, ch = (vh - top - pad * 1.5 - gap * (rows - 1)) / rows;
     items.forEach(({ img, name }, i) => {
-      const x = left + (i % cols) * (cw + gap), y = top + pad * 0.75 + Math.floor(i / cols) * (ch + gap), ih = ch - text;
+      const row = Math.floor(i / cols), short = cols - Math.min(cols, items.length - row * cols); // a short last row sits in the middle
+      const x = left + (i % cols + short / 2) * (cw + gap), y = top + pad * 0.75 + row * (ch + gap), ih = ch - text;
       g.save();
       g.beginPath(); g.roundRect(x, y, cw, ih, 14); g.clip();
       g.fillStyle = v("--surface", "#2a2b33"); g.fillRect(x, y, cw, ih);

@@ -786,31 +786,28 @@ body::after {
 }
 
 /* =========================================================
-   TECH STACK: a laptop keyboard, black keys in an aluminium deck. Every key is a tool. js: initKeyboard.
+   TECH STACK: a glass keyboard, the same material as the cards. Every key is a tool. js: initKeyboard.
    .kbd tilts in 3D while you type on it and lies flat (.is-loose) while keycaps are off,
    so dragging follows the pointer exactly. Keys are flat shapes with a painted-on side:
    no nested 3D layers, which keeps it smooth on integrated graphics.
    ========================================================= */
 .kbd-stage { --kh: 4.7rem; --kw: 1fr; --cols: 4; --kgap: .3rem; position: relative; }
 .kbd {
-  --case-1: #ECEDF0; --case-2: #D5D7DC; --case-3: #A9ACB4;
-  --plate: #0B0C0F;
-  --cap: #1D1E23; --cap-side: #17181C; --cap-wall: #050608; --cap-text: #F2F3F6; /* black keys in both themes */
+  --plate: rgb(120 140 190 / .16);
+  --cap: #FFFFFF; --cap-side: #EEF1F8; --cap-wall: #C3CBDD; --cap-text: #1C1F28;
   position: relative;
   width: 100%;
   margin-inline: auto;
   padding: .6rem;
   border-radius: 1.4rem;
-  background: linear-gradient(170deg, var(--case-1), var(--case-2));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .55), 0 .3rem 0 -.05rem var(--case-3), 0 3.2rem 4rem -1.4rem rgb(0 0 0 / .5);
+  border: 1px solid var(--glass-border);
+  background: linear-gradient(160deg, rgb(255 255 255 / .16), rgb(255 255 255 / 0) 42%), var(--glass-bg);
+  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 var(--glass-edge), var(--glass-shadow);
   transform: perspective(1600px) rotateX(var(--tilt, 0deg));
   transform-origin: 50% 60%;
   transition: transform .6s cubic-bezier(.2, .8, .2, 1);
 }
-.dark .kbd {
-  --case-1: #70737B; --case-2: #5A5D65; --case-3: #33353B;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 .3rem 0 -.05rem var(--case-3), 0 3.2rem 4rem -1.4rem rgb(0 0 0 / .8);
-}
+.dark .kbd { --plate: rgb(5 7 12 / .42); --cap: #2A2E39; --cap-side: #20242D; --cap-wall: #0C0E13; --cap-text: #F2F3F6; }
 .kbd-top { display: flex; align-items: stretch; gap: .6rem; margin-bottom: .6rem; }
 .kbd-screen {
   flex: 1;
@@ -822,31 +819,15 @@ body::after {
   min-height: 2.9rem;
   padding: .3rem .9rem;
   border-radius: .8rem;
-  background: #07090E;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07), inset 0 2px 10px #000;
-  font-family: var(--font-mono);
-  font-size: .8rem;
+  background: var(--plate);
+  box-shadow: inset 0 0 0 1px var(--glass-border);
+  font-size: .85rem;
   line-height: 1.35;
-  color: #A9B4CC;
+  color: var(--muted);
 }
-.kbd-screen b { font-size: 1rem; font-weight: 600; color: #fff; }
+.kbd-screen b { font-size: 1rem; font-weight: 600; color: var(--text); }
 .kbd-actions { display: flex; gap: .5rem; }
-.kbd-btn {
-  min-height: 2.75rem;
-  padding: 0 1.1rem;
-  border: 0;
-  border-radius: .75rem;
-  background: #3558DE linear-gradient(180deg, #4364EA, #2B4DD0);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 .22rem 0 #1B339A;
-  font-family: var(--font-mono);
-  font-size: .8rem;
-  font-weight: 600;
-  color: #fff;
-  white-space: nowrap;
-  transition: transform .12s, box-shadow .12s;
-}
 .kbd-btn[hidden] { display: none; }
-.kbd-btn:active { transform: translateY(.18rem); box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 .04rem 0 #1B339A; }
 
 .kbd-plate { position: relative; padding: .5rem; border-radius: .95rem; background: var(--plate); box-shadow: inset 0 2px 8px rgb(0 0 0 / .35); }
 /* white backlight between the keys, plus a band that sweeps across it */
@@ -915,8 +896,10 @@ body::after {
   background: var(--cap);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .1);
 }
-.kbd .tech-django { --brand: #44B78B; }
-.kbd .tech-github { --brand: #FFFFFF; } /* the keys are black in both themes */
+.kbd .tech-django { --brand: #0B7A53; }
+.dark .kbd .tech-django { --brand: #44B78B; }
+.kbd .tech-github { --brand: #181717; }
+.dark .kbd .tech-github { --brand: #FFFFFF; }
 .key-logo { display: grid; place-items: center; width: clamp(1.25rem, calc(var(--kh) * .36), 3rem); aspect-ratio: 1; pointer-events: none; }
 .key-logo img, .key-logo svg, .key-logo .tech-mask { display: block; width: 100%; height: 100%; }
 .key-name { max-width: 100%; padding: 0 .1rem; font-size: .75rem; font-weight: 600; line-height: 1.08; text-align: center; }
@@ -938,7 +921,7 @@ body::after {
 .key-slot.is-picked .key-body { outline: 3px solid #8FB0FF; outline-offset: 2px; }
 
 @media (min-width: 701px) { .kbd-stage { --cols: 7; --kgap: .4rem; } }
-@media (max-width: 1199px) { .kbd-stage.is-loose { padding-bottom: 24rem; } } /* a tray for the loose keycaps */
+.kbd-stage.is-loose { padding-bottom: 24rem; } /* a tray for the loose keycaps */
 @media (max-width: 899px) {
   .kbd-top { flex-wrap: wrap; }
   .kbd-screen { flex-basis: 100%; min-height: 3.6rem; align-content: center; }
@@ -949,11 +932,15 @@ body::after {
   .kbd-stage { --kh: clamp(3rem, calc(21svh - 4.9rem), 8.5rem); --kw: clamp(6.2rem, min(calc(var(--kh) * 1.4), 7.8vw), 12.5rem); } /* 7.8vw leaves room for two columns of loose caps on each side */
   .kbd { width: max-content; --tilt: 24deg; }
 }
+@media (min-width: 1200px) and (min-height: 540px) { /* same three rows as the 3D one, so nothing jumps when that is ready */
+  .kbd-stage { --cols: 10; --kw: minmax(0, 1fr); --kh: clamp(3.5rem, calc(20svh - 3.6rem), 7.5rem); }
+  .kbd { width: 100%; --tilt: 12deg; }
+}
 .reduce-motion .kbd { --tilt: 0deg; }
 
 /* 3D version (js/keyboard3d.js). The HTML keys stay for screen readers and Tab, out of sight. */
 .kbd-stage.is-gl { display: flex; flex-direction: column; padding-bottom: 0; }
-.is-gl .kbd { position: static; width: 100%; padding: 0; background: none; box-shadow: none; transform: none; transition: none; }
+.is-gl .kbd { position: static; width: 100%; padding: 0; border: 0; background: none; box-shadow: none; transform: none; transition: none; }
 .is-gl .kbd-screen, .is-gl .kbd-plate { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); box-shadow: none; pointer-events: none; }
 .is-gl .kbd-top { justify-content: flex-end; margin: 0 0 .5rem; }
 .is-gl .kbd-actions { flex: 0 1 auto; }
@@ -964,6 +951,7 @@ body::after {
 @media (max-width: 700px) { .is-gl .kbd-actions, .is-gl .kbd-btn { flex: 1; } }
 @media (min-width: 1200px) {
   .is-gl .kbd-top { position: absolute; z-index: 2; top: 0; right: 0; margin: 0; }
+  .is-gl #kbd-remove:not(:focus-visible), .is-gl.is-loose #kbd-reset:not(:focus-visible) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); } /* it is the wide key on the board; Tab still shows it */
   .kbd-stage.is-gl { flex: 1; min-height: 17rem; }
   .kbd-gl { --below: 72px; position: absolute; top: .25rem; left: 0; height: calc(100% - .25rem + var(--below)); margin-bottom: 0; } /* down behind the dock */
 }
@@ -1152,6 +1140,66 @@ body::after {
   .is-photo:hover .shot[data-pos="0"] { transform: rotate(0deg) scale(1.01); }
   .is-photo:hover .shot[data-pos="1"] { transform: translate(13%, -3%) rotate(8deg) scale(.94); }
 }
+
+/* --- phones: a ring standing in real 3D. Each phone sits at angle --a (0 = in front of you);
+   a click turns the whole ring by one phone, so they travel round instead of sliding.
+   --in runs 0 → 1 as the project opens: the ring spins up from behind and the screens light. --- */
+@property --a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@property --in { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --fan { syntax: "<number>"; inherits: true; initial-value: 1; }
+.spread-shots.is-phone {
+  display: grid;
+  container-type: size;
+  aspect-ratio: 16 / 12;
+}
+.phones {
+  --h: min(94cqh, 108cqw);
+  --in: 1;
+  position: relative;
+  transform-style: preserve-3d;
+  transform: perspective(calc(var(--h) * 2.6)) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: --in 1.15s cubic-bezier(.16, .9, .25, 1), --fan .5s cubic-bezier(.2, .8, .2, 1), transform .5s cubic-bezier(.2, .7, .2, 1);
+}
+.is-phone .shot {
+  --at: calc(var(--a) + (1 - var(--in)) * var(--from, 1) * 210deg);
+  top: calc(50% - var(--h) / 2);
+  left: calc(50% - var(--h) * .235);
+  box-sizing: border-box;
+  width: calc(var(--h) * .47);
+  height: var(--h);
+  padding: calc(var(--h) * .013);
+  border: 1px solid #4a4d57;
+  border-radius: calc(var(--h) * .062);
+  background: #08090b;
+  box-shadow: 0 30px 60px -22px rgb(0 0 0 / .65), inset 0 0 0 1px rgb(255 255 255 / .06);
+  opacity: clamp(0, (cos(var(--at)) + .55) * 3, min(1, var(--in) * 3));
+  transform:
+    translate3d(calc(sin(var(--at)) * var(--h) * .46 * var(--fan)), calc((1 - var(--in)) * var(--h) * .12), calc((cos(var(--at)) - 1) * var(--h) * .55))
+    rotateY(calc(sin(var(--at)) * -36deg));
+  transition: --a .95s cubic-bezier(.3, 1.18, .4, 1);
+}
+.project-spread.is-active .is-phone .shot { will-change: transform, opacity; }
+.is-phone .shot img { border-radius: calc(var(--h) * .05); }
+/* light that slides over the glass of the phone coming round to the front */
+.is-phone .shot::before {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(105deg, transparent 34%, rgb(255 255 255 / .26) 50%, transparent 66%);
+  transform: translateX(calc((sin(var(--at)) * 1.6 - 1) * 130%));
+  content: "";
+}
+/* phones further round the ring are darker; a screen that is still opening is off */
+.is-phone .shot::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: #050608;
+  opacity: clamp(0, (1 - cos(var(--at))) * .34 + (1 - var(--in)) * .9, 1);
+  content: "";
+}
+@media (hover: hover) { .is-phone:hover .phones { --fan: 1.1; } }
+.js .project-spread:not(.is-in) .phones { --in: 0; transition-duration: .34s; transition-timing-function: cubic-bezier(.5, 0, .9, .5); }
 
 /* --- laptop: a real CSS 3D box. The lid hinges on the back edge of the deck and opens
    as the project comes in. All sizes are in --u (1% of the laptop's width). --- */
@@ -1354,15 +1402,15 @@ body::after {
 
 /* Enter animation: photos swing in; the laptop rises and opens its lid; details follow */
 .js .is-photo .shot { opacity: 0; }
-.js .project-spread:not(.is-in) .is-photo .shot[data-pos="0"] { transform: translateX(14%) rotate(9deg); }
-.js .project-spread:not(.is-in) .is-photo .shot[data-pos="1"] { transform: translateX(6%) rotate(4deg) scale(.9); }
+.js .project-spread:not(.is-in) .is-photo .shot[data-pos="0"] { transform: translateX(calc(var(--from, 1) * 14%)) rotate(calc(var(--from, 1) * 9deg)); }
+.js .project-spread:not(.is-in) .is-photo .shot[data-pos="1"] { transform: translateX(calc(var(--from, 1) * 6%)) rotate(calc(var(--from, 1) * 4deg)) scale(.9); }
 .js .project-spread.is-in .is-photo .shot { opacity: 1; }
 .project-spread.is-in .is-photo .shot[data-pos="1"] { transition-delay: .08s; }
 .js .is-laptop { transition: opacity .45s ease, translate .8s cubic-bezier(.2, .8, .2, 1); }
-.js .project-spread:not(.is-in) .is-laptop { opacity: 0; translate: 8% 0; }
+.js .project-spread:not(.is-in) .is-laptop { opacity: 0; translate: calc(var(--from, 1) * 8%) 0; }
 .js .project-spread:not(.is-in) .laptop-lid { transform: rotateX(-86deg); }
 
-.js .project-spread .spread-info > * { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .7s cubic-bezier(.2, .8, .2, 1); }
+.js .project-spread .spread-info > * { opacity: 0; transform: translateX(calc(var(--from, 1) * 34px)); transition: opacity .6s ease, transform .7s cubic-bezier(.2, .8, .2, 1); }
 .js .project-spread.is-in .spread-info > * { opacity: 1; transform: none; }
 .project-spread.is-in .spread-info > :nth-child(1) { transition-delay: .1s; }
 .project-spread.is-in .spread-info > :nth-child(2) { transition-delay: .16s; }
@@ -1376,6 +1424,7 @@ body::after {
 }
 
 .reduce-motion .shot,
+.reduce-motion .phones,
 .reduce-motion .spread-shots,
 .reduce-motion .spread-info > * { transition: none !important; }
 
@@ -1731,14 +1780,16 @@ main:has(> .site-footer) { padding-bottom: 0; }
 .moods i { opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility 0s linear .9s; }
 .ambient { transition: opacity .9s ease; }
 [data-mood="process"] .moods [data-for="process"],
+[data-mood="skills"] .moods [data-for="skills"],
 [data-mood="experience"] .moods [data-for="experience"],
 [data-mood="contact"] .moods [data-for="contact"] { opacity: 1; visibility: visible; transition-delay: 0s; }
 [data-mood="process"] .ambient,
 [data-mood="projects"] .ambient,
+[data-mood="skills"] .ambient,
 [data-mood="experience"] .ambient,
 [data-mood="contact"] .ambient { opacity: 0; }
-[data-mood="skills"] .ambient { opacity: .12; } /* the plain one: the logos bring the colour */
 .moods [data-for="process"] { background: radial-gradient(70% 60% at 50% 62%, color-mix(in srgb, #12B89A var(--mood-a), transparent), transparent), radial-gradient(50% 60% at 100% 0%, color-mix(in srgb, #0E7490 var(--mood-a), transparent), transparent); }
+.moods [data-for="skills"] { background: radial-gradient(75% 70% at 50% 78%, color-mix(in srgb, #2F7FE8 calc(var(--mood-a) * 1.35), transparent), transparent), radial-gradient(55% 60% at 0% 0%, color-mix(in srgb, #1597B8 var(--mood-a), transparent), transparent); }
 .moods [data-for="experience"] { background: radial-gradient(70% 80% at 0% 100%, color-mix(in srgb, #D9467A var(--mood-a), transparent), transparent), radial-gradient(60% 70% at 100% 10%, color-mix(in srgb, #7A4DFF var(--mood-a), transparent), transparent); }
 .moods [data-for="contact"] { background: radial-gradient(80% 90% at 50% 110%, color-mix(in srgb, #2A4FD6 calc(var(--mood-a) * 2), transparent), transparent), radial-gradient(50% 50% at 90% 0%, color-mix(in srgb, #4FA3FF var(--mood-a), transparent), transparent); }
 :root { --mood-a: 17%; }
@@ -3075,12 +3126,16 @@ html:not(.dark) .ginkgo .soil { color: #9aa1ad; }
     width: 100%;
     flex-wrap: nowrap;
     justify-content: space-between;
-    gap: 0;
+    gap: 1.35rem;
     border-bottom: 1px solid var(--line);
+    overflow-x: auto; /* more names than fit: they slide sideways */
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
   }
-  .project-tab { min-height: 44px; align-items: center; justify-content: center; padding: 0 .15rem; white-space: nowrap; }
-  .project-tab::after { bottom: -1px; }
-  .project-tab-name { font-size: clamp(.75rem, 3.6vw, 1rem); }
+  .project-tabs::-webkit-scrollbar { display: none; }
+  .project-tab { flex: none; min-height: 44px; align-items: center; justify-content: center; padding: 0 .15rem; white-space: nowrap; }
+  .project-tab::after { bottom: 0; }
+  .project-tab-name { font-size: clamp(.9rem, 3.8vw, 1rem); }
 
   .project-spread { gap: 1.75rem; }
   .spread-shots {
@@ -3089,6 +3144,7 @@ html:not(.dark) .ginkgo .soil { color: #9aa1ad; }
     -webkit-tap-highlight-color: transparent;
   }
   .is-photo .shot { border-radius: 16px; }
+  .spread-shots.is-phone { aspect-ratio: 1 / 1.02; } /* tall screens need the height */
   .laptop { --u: min(.77cqw, 1.12cqh); left: 3%; }
   .is-photo .shot[data-pos="1"] { transform: translate(4%, -3%) rotate(4deg) scale(.95); }
   /* The caption sits under the stack, always visible, instead of over the picture on hover */

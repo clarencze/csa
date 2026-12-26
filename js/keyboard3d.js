@@ -1,8 +1,9 @@
 /* =========================================================
    TECH STACK KEYBOARD IN 3D  (ES module, loaded after main.js)
-   Draws a laptop keyboard with three.js: an aluminium deck, low black keys with white names,
-   a soft white backlight, a Touch Bar for the text and a Touch ID key. Neutral on purpose:
-   the only colour is in the logos.
+   Draws a glass keyboard with three.js, in the same material as the cards and the dock: a clear
+   deck with a bright rim, low glass keys (smoked in the dark theme, white in the light one), a bar
+   for the text and, on wide screens, a wide key that takes the keycaps off. Neutral on purpose:
+   the only colour is in the logos and in the page's glow behind it.
 
    main.js (initKeyboard) stays in charge of the rules: which cap sits where, pressing,
    typing, picking, swapping. It hands them over as window.keyboardBoard; this file shows
@@ -66,6 +67,7 @@ const random = (amount) => (Math.random() - 0.5) * 2 * amount;
 async function start() {
   await breath();
   const { stage, keys } = board;
+  const removeBtn = document.getElementById("kbd-remove"), resetBtn = document.getElementById("kbd-reset");
   const canvas = document.createElement("canvas");
   canvas.className = "kbd-gl";
   canvas.setAttribute("aria-hidden", "true");
@@ -81,7 +83,7 @@ async function start() {
   await breath();
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(13, 1, 1, 200);
+  const camera = new THREE.PerspectiveCamera(6, 1, 1, 400) /* a long lens: names near the edges stay straight */;
 
   /* ---------- light ---------- */
   // A tiny softbox studio, only there to be reflected in the caps and the metal
@@ -194,11 +196,12 @@ async function start() {
   });
 
   /* ---------- materials that change with the theme ---------- */
-  const metal = new THREE.MeshStandardMaterial({ metalness: 0.6, roughness: 0.48 });
-  const plateMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+  const deckMat = new THREE.MeshStandardMaterial({ roughness: 0.35, transparent: true, depthWrite: false });
+  const rimMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false });
+  const plateMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
   const shadowMat = new THREE.ShadowMaterial({ depthWrite: false });
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0x08080a, roughness: 0.6, envMapIntensity: 0.4 });
-  const wellMat = new THREE.MeshStandardMaterial({ color: 0x050507, roughness: 0.9, envMapIntensity: 0.3 });
+  const glassMat = new THREE.MeshStandardMaterial({ roughness: 0.4, transparent: true });
+  const wellMat = new THREE.MeshStandardMaterial({ roughness: 0.9, envMapIntensity: 0.3, transparent: true, opacity: 0.55 });
   const hingeMat = new THREE.MeshStandardMaterial({ color: 0x3a3d45, roughness: 0.6 });
   const domeMat = new THREE.MeshStandardMaterial({ color: 0xb4b8c1, roughness: 0.55 });
   const sensorMat = new THREE.MeshBasicMaterial({ color: 0x5c606b });
@@ -209,29 +212,30 @@ async function start() {
   const screenTex = new THREE.CanvasTexture(screenCanvas);
   screenTex.colorSpace = THREE.SRGBColorSpace;
   screenTex.anisotropy = sharp;
-  const screenMat = new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false });
+  const screenMat = new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false, transparent: true, depthWrite: false });
+  let ink = "#F2F3F6", soft = "#A6ABB6"; // names and small text, set by theme()
   let said = ["", ""];
   let screenW = 7, screenH = 0.4;
   function drawScreen() {
-    const w = 1536, h = Math.round((w * screenH) / screenW), narrow = screenW < 5;
+    const w = S?.cols === 10 ? 2560 : 1536, h = Math.round((w * screenH) / screenW), narrow = screenW < 5;
     if (screenCanvas.width !== w || screenCanvas.height !== h) { screenCanvas.width = w; screenCanvas.height = h; screenTex.dispose(); }
     const g = screenCanvas.getContext("2d");
-    g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+    g.clearRect(0, 0, w, h);
     const face = (weight, size) => `${weight} ${size}px Inter, system-ui, sans-serif`;
     if (!narrow) { // one line: name, then where it was used
-      const size = h * 0.42, pad = h * 0.4;
+      const size = Math.min(h * 0.42, w * 0.0165), pad = h * 0.4;
       g.textBaseline = "middle";
-      g.font = face(600, size); g.fillStyle = "#FFFFFF";
+      g.font = face(600, size); g.fillStyle = ink;
       g.fillText(said[0], pad, h * 0.53);
       const x = pad + g.measureText(said[0]).width + size * 0.8;
-      g.font = face(400, size); g.fillStyle = "#A6ABB6";
+      g.font = face(400, size); g.fillStyle = soft;
       g.fillText(said[1], x, h * 0.53, w - x - pad);
     } else {
       const pad = h * 0.14, small = h * 0.215;
       g.textBaseline = "top";
-      g.font = face(600, h * 0.25); g.fillStyle = "#FFFFFF";
+      g.font = face(600, h * 0.25); g.fillStyle = ink;
       g.fillText(said[0], pad, h * 0.15);
-      g.font = face(400, small); g.fillStyle = "#A6ABB6";
+      g.font = face(400, small); g.fillStyle = soft;
       const lines = [];
       said[1].split(" ").forEach((word) => {
         const line = lines.length ? `${lines.at(-1)} ${word}` : word;
@@ -241,6 +245,22 @@ async function start() {
       lines.slice(0, 2).forEach((line, i) => g.fillText(line, pad, h * 0.46 + i * small * 1.18, w - pad * 2));
     }
     screenTex.needsUpdate = true;
+  }
+
+  /* ---------- the wide key: what it does changes when the caps are off ---------- */
+  const actionCanvas = document.createElement("canvas");
+  const actionTex = new THREE.CanvasTexture(actionCanvas);
+  actionTex.colorSpace = THREE.SRGBColorSpace;
+  actionTex.anisotropy = sharp;
+  const actionMat = new THREE.MeshBasicMaterial({ map: actionTex, toneMapped: false, transparent: true, depthWrite: false });
+  function drawAction() {
+    actionCanvas.width = 768; actionCanvas.height = 268;
+    const g = actionCanvas.getContext("2d");
+    g.font = "500 54px Inter, system-ui, sans-serif";
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = ink;
+    g.fillText(board.loose ? "Put them back" : "Remove keycaps", 384, 138);
+    actionTex.needsUpdate = true;
   }
 
   /* ---------- names and logos on the caps: all 28 on one sheet ---------- */
@@ -265,7 +285,7 @@ async function start() {
       let size = tall ? 50 : 38;
       do { g.font = `500 ${size}px Inter, system-ui, sans-serif`; size -= 1; } while (size > 24 && words.some((word) => g.measureText(word).width > TILE - 20));
       g.textAlign = "center"; g.textBaseline = "alphabetic";
-      g.fillStyle = "#F2F3F6";
+      g.fillStyle = ink;
       const base = y + th - (tall ? 20 : 26) - (words.length - 1) * size;
       words.forEach((word, n) => g.fillText(word, x + TILE / 2, base + n * size));
       const logo = logos.get(key);
@@ -278,12 +298,14 @@ async function start() {
       const fit = Math.min(256 / logo.img.width, 256 / logo.img.height);
       o.drawImage(logo.img, (256 - logo.img.width * fit) / 2, (256 - logo.img.height * fit) / 2, logo.img.width * fit, logo.img.height * fit);
       if (logo.flat) { o.globalCompositeOperation = "source-in"; o.fillStyle = brandOf(key); o.fillRect(0, 0, 256, 256); }
-      // The keys are black, so a dark logo is lightened until it reads
+      // Smoked keys: a dark logo is lightened until it reads. White keys: a pale one is darkened a little
       const { data } = o.getImageData(0, 0, 256, 256);
       let light = 0, solid = 0;
       for (let n = 0; n < data.length; n += 64) if (data[n + 3] > 128) { light += (data[n] * 0.21 + data[n + 1] * 0.72 + data[n + 2] * 0.07) / 255; solid++; }
-      const dim = 0.42 - light / (solid || 1);
-      if (dim > 0) { o.globalCompositeOperation = "source-atop"; o.fillStyle = `rgb(255 255 255 / ${Math.min(0.92, dim * (logo.flat ? 2.3 : 1.3))})`; o.fillRect(0, 0, 256, 256); }
+      const shade = light / (solid || 1), dim = 0.42 - shade;
+      if (!html.classList.contains("dark")) {
+        if (shade > 0.62) { o.globalCompositeOperation = "source-atop"; o.fillStyle = `rgb(20 30 60 / ${(shade - 0.62) * 0.7})`; o.fillRect(0, 0, 256, 256); }
+      } else if (dim > 0) { o.globalCompositeOperation = "source-atop"; o.fillStyle = `rgb(255 255 255 / ${Math.min(0.92, dim * (logo.flat ? 2.3 : 1.3))})`; o.fillRect(0, 0, 256, 256); }
       g.drawImage(own, x + (TILE - s) / 2, top + (room - s) / 2, s, s);
     });
     sheetTex.needsUpdate = true;
@@ -334,7 +356,7 @@ async function start() {
     parts.traverse((o) => o.geometry?.dispose());
     parts.clear();
     const rows = Math.ceil(keys.length / cols);
-    const wide = cols === 7;
+    const wide = cols >= 7, full = cols === 10; // full: 28 keys and the wide one fill three rows exactly
     const px = wide ? 1.32 : 1.02;
     const barH = wide ? 0.5 : 0.78, pod = barH + 0.1; // the row behind the keys: Touch Bar and Touch ID
     const keysW = cols * px, keysD = rows, wellD = keysD + pod;
@@ -342,38 +364,43 @@ async function start() {
     const oz = pod / 2;
     S = { cols, rows, px, keysW, keysD, bw, bd, oz, w: px - 0.1, d: 0.9 };
     S.spots = keys.map((_, i) => ({ x: ((i % cols) - (cols - 1) / 2) * px, z: (Math.floor(i / cols) - (rows - 1) / 2) + oz }));
-    const add = (geometry, material, cast = false, receive = false) => {
+    const add = (geometry, material, cast = false, receive = false, order = 0) => {
       const m = new THREE.Mesh(geometry, material);
-      m.castShadow = cast; m.receiveShadow = receive;
+      m.castShadow = cast; m.receiveShadow = receive; m.renderOrder = order;
       parts.add(m);
       return m;
     };
 
-    // deck: one slab of aluminium with a black well for the keys
-    const base = add(slab(roundedRect(bw, bd, 0.36), 0.2, 0.05), metal, true, true);
+    // deck: one sheet of glass, a darker well for the keys and a bright line round the edge
+    const base = add(slab(roundedRect(bw, bd, 0.42), 0.2, 0.05), deckMat, true, false, -0.9);
     base.position.y = FLOOR + 0.05;
-    const frame = roundedRect(bw, bd, 0.36);
-    frame.holes.push(roundedRect(keysW + 0.06, wellD + 0.06, 0.16, new THREE.Path()));
-    const deck = add(slab(frame, RIM - 0.03, 0.015), metal, true, true);
-    deck.position.y = 0.015;
-    const plate = add(new THREE.PlaneGeometry(keysW + 0.1, wellD + 0.1).rotateX(-Math.PI / 2), plateMat);
+    const plate = add(new THREE.ShapeGeometry(roundedRect(keysW + 0.16, wellD + 0.16, 0.2), 8).rotateX(-Math.PI / 2), plateMat, false, false, -0.8);
     plate.position.y = 0.012;
+    const line = (w, d, r, t) => {
+      const shape = roundedRect(w, d, r);
+      shape.holes.push(roundedRect(w - t * 2, d - t * 2, r - t, new THREE.Path()));
+      return new THREE.ShapeGeometry(shape, 12).rotateX(-Math.PI / 2);
+    };
+    add(line(bw - 0.03, bd - 0.03, 0.4, 0.022), rimMat, false, false, -0.7).position.y = 0.014;
 
-    // Touch Bar, and the Touch ID key beside it: click that for a ripple across the keys
-    const idW = wide ? S.w : 0.72, barW = keysW - 0.2 - idW, zBar = -wellD / 2 + 0.05 + barH / 2;
-    const tile = (w) => slab(roundedRect(w, barH, 0.11), CAP_H - 0.04, 0.02);
+    // The bar for the text. Beside it, or as the wide key after the last tool, the key you can press
+    const idW = full ? S.px * 2 - 0.1 : wide ? S.w : 0.72, barW = full ? keysW - 0.1 : keysW - 0.2 - idW, zBar = -wellD / 2 + 0.05 + barH / 2;
+    const tile = (w, d = barH) => slab(roundedRect(w, d, 0.11), CAP_H - 0.04, 0.02);
     const bar = add(tile(barW), glassMat, true, true);
     bar.position.set(-keysW / 2 + 0.05 + barW / 2, SEAT + 0.02, zBar);
     screenW = barW - 0.12; screenH = barH - 0.08;
-    const face = add(new THREE.PlaneGeometry(screenW, screenH).rotateX(-Math.PI / 2), screenMat);
+    const face = add(new THREE.PlaneGeometry(screenW, screenH).rotateX(-Math.PI / 2), screenMat, false, false, 2);
     face.position.set(bar.position.x, TOP + 0.004, zBar);
     sensor = new THREE.Group();
-    const idKey = new THREE.Mesh(tile(idW), glassMat);
+    const idKey = new THREE.Mesh(tile(idW, full ? S.d : barH), glassMat);
     idKey.castShadow = idKey.receiveShadow = true;
-    const circle = new THREE.Mesh(new THREE.RingGeometry(0.135, 0.155, 40).rotateX(-Math.PI / 2), sensorMat);
-    circle.position.y = CAP_H - 0.014;
-    sensor.add(idKey, circle);
-    sensor.position.set(keysW / 2 - 0.05 - idW / 2, SEAT + 0.02, zBar);
+    const mark = full
+      ? new THREE.Mesh(new THREE.PlaneGeometry(idW, idW * 268 / 768).rotateX(-Math.PI / 2), actionMat)
+      : new THREE.Mesh(new THREE.RingGeometry(0.135, 0.155, 40).rotateX(-Math.PI / 2), sensorMat);
+    mark.position.y = CAP_H - 0.014; mark.renderOrder = 2;
+    sensor.add(idKey, mark);
+    if (full) sensor.position.set(keysW / 2 - 0.05 - idW / 2, SEAT + 0.02, S.spots.at(-1).z);
+    else sensor.position.set(keysW / 2 - 0.05 - idW / 2, SEAT + 0.02, zBar);
     parts.add(sensor);
 
     // hinges and rubber domes, seen when caps are off
@@ -408,7 +435,7 @@ async function start() {
     caps.forEach((c, i) => {
       c.legend?.geometry.dispose();
       c.group.clear();
-      const material = c.body?.material || new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0, envMapIntensity: 0.45, emissiveMap: skirt });
+      const material = c.body?.material || new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0, emissiveMap: skirt, transparent: true });
       c.body = new THREE.Mesh(body, material);
       c.body.castShadow = true; c.body.receiveShadow = true;
       c.body.userData.cap = c;
@@ -417,7 +444,7 @@ async function start() {
       c.legend = new THREE.Mesh(own, legendMat);
       c.legend.renderOrder = 2;
       c.glow = new THREE.Mesh(new THREE.PlaneGeometry(S.w * 1.7, S.d * 1.8).rotateX(-Math.PI / 2),
-        c.glow?.material || new THREE.MeshBasicMaterial({ map: dot, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+        c.glow?.material || new THREE.MeshBasicMaterial({ map: dot, transparent: true, depthWrite: false, toneMapped: false }));
       c.glow.renderOrder = 1;
       c.group.add(c.body, c.legend, c.glow);
       c.seen = undefined;
@@ -427,24 +454,30 @@ async function start() {
     Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 40 });
     sun.shadow.camera.updateProjectionMatrix();
     theme();
-    drawScreen();
   }
 
   function theme() {
     const dark = html.classList.contains("dark");
-    renderer.toneMappingExposure = dark ? 1.05 : 1.15;
-    metal.color.set(dark ? 0x7d8088 : 0xe3e5e9); // space grey, silver
-    metal.metalness = dark ? 0.6 : 0.3;
-    sky.intensity = dark ? 0.6 : 1.4;
-    sun.intensity = dark ? 1.9 : 2.4;
-    scene.environmentIntensity = dark ? 0.6 : 0.8;
-    plateMat.color.setScalar(dark ? 0.05 : 0.012); // the backlight only shows in the dark
-    shadowMat.opacity = dark ? 0.5 : 0.24;
+    ink = dark ? "#F2F3F6" : "#1C1F28"; soft = dark ? "#A9AFBD" : "#4E5566";
+    renderer.toneMappingExposure = dark ? 1.05 : 1.2;
+    sky.intensity = dark ? 0.55 : 2.2;
+    sun.intensity = dark ? 1.5 : 2.4;
+    scene.environmentIntensity = dark ? 0.4 : 0.9;
+    deckMat.color.set(dark ? 0x8d98b3 : 0xffffff); deckMat.opacity = dark ? 0.2 : 0.55;
+    rimMat.opacity = dark ? 0.34 : 0.95;
+    plateMat.color.set(dark ? 0x05070c : 0x8fa0c8); plateMat.opacity = dark ? 0.42 : 0.2;
+    glassMat.color.set(dark ? 0x1b1f29 : 0xffffff); glassMat.opacity = dark ? 0.8 : 0.86;
+    wellMat.color.set(dark ? 0x0a0c12 : 0xb9c3dc);
+    sensorMat.color.set(dark ? 0x7d8494 : 0x6a7285);
+    shadowMat.opacity = dark ? 0.34 : 0.12;
     caps.forEach((c) => {
-      c.body.material.color.set(0x08080b);
-      c.body.material.emissive.set(0xffffff);
-      c.glow.material.color.set(0xe8eeff);
+      c.body.material.color.set(dark ? 0x1b1f29 : 0xffffff);
+      c.body.material.opacity = dark ? 0.8 : 0.86;
+      c.body.material.emissive.set(dark ? 0xdfe7ff : 0x5b7bff);
+      c.glow.material.color.set(dark ? 0xe8eeff : 0x5b7bff);
+      c.glow.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending;
     });
+    drawScreen(); drawAction();
     drawSheet();
   }
 
@@ -453,7 +486,7 @@ async function start() {
   let sides = true, field = null;
   function measureField() {
     const { bw, bd, w } = S;
-    if (sides) field = { x: bw / 2 + 3 * (w + 0.2) + 0.25, z0: -bd / 2 - 0.05, z1: bd / 2 + 0.3 };
+    if (sides) field = { x: bw / 2 + 3 * (w + 0.2) + 0.25, z0: -bd / 2 - 0.05, z1: bd / 2 + (S.cols === 10 ? 0.9 : 0.3) };
     else {
       const across = Math.floor((bw + 0.1) / (w + 0.06)), rows = Math.ceil(keys.length / across);
       field = { x: bw / 2 + 0.05, z0: -bd / 2, z1: bd / 2 + 0.4 + rows * 1.06, across, rows };
@@ -470,7 +503,7 @@ async function start() {
         for (let col = 0; col < 3; col++) {
           const x = S.bw / 2 + 0.22 + S.w / 2 + col * step, z = field.z0 + S.d / 2 + 0.05 + row * down;
           cells.push([-x, z]);
-          if (row || !col) cells.push([x, z]); // the button sits in the top right corner
+          if (row || !col || S.cols === 10) cells.push([x, z]); // otherwise the button sits in the top right corner
         }
       }
     } else {
@@ -561,11 +594,12 @@ async function start() {
   }
   function poses(aspect) {
     const phone = S.cols === 4;
-    homePose = frameUp(corners(S.bw / 2, -S.bd / 2, S.bd / 2, TOP), 0, phone ? 1.25 : 1.12, aspect, phone ? 0.97 : 0.93);
+    homePose = frameUp(corners(S.bw / 2, -S.bd / 2, S.bd / 2, TOP), 0, phone ? 1.25 : 1.12, aspect, phone ? 0.97 : S.cols === 10 ? 1 : 0.93);
     loosePose = frameUp(corners(field.x, field.z0, field.z1, TOP), 0, 1.25, aspect, 0.97);
   }
+  const columns = () => (window.innerWidth >= 1200 ? 10 : window.innerWidth > 700 ? 7 : 4);
   function layout() {
-    const cols = window.innerWidth > 700 ? 7 : 4;
+    const cols = columns();
     sides = window.innerWidth >= 1200;
     const rebuilt = !S || S.cols !== cols;
     if (rebuilt) build(cols);
@@ -684,7 +718,12 @@ async function start() {
     if (skipClick) { skipClick = false; return; }
     const cap = capUnder(e);
     if (cap) { tapped(cap); return; }
-    if (sensorUnder()) { board.wave(); return; }
+    if (sensorUnder()) { 
+      if (S.cols !== 10) { board.wave(); return; }
+      (board.loose ? resetBtn : removeBtn).click();
+      document.activeElement.blur(); // those buttons only show themselves to Tab
+      return;
+    }
     if (!board.picked) return;
     // With a cap picked up, a click on a switch or on the desk puts it down there
     let p = onPlane(0.2);
@@ -813,7 +852,7 @@ async function start() {
     pose.d = lerp(homePose.d, loosePose.d, m);
     const turn = lerp(1, 0.3, m);
     aim(pose,
-      lerp(homePose.yaw, loosePose.yaw, m) + view.x * 0.1 * turn,
+      lerp(homePose.yaw, loosePose.yaw, m) + view.x * (S.cols === 10 ? 0.03 : 0.1) * turn,
       lerp(homePose.pitch, loosePose.pitch, m) + view.y * 0.05 * turn - e * 0.5,
       1 + e * 0.12);
 
@@ -862,7 +901,7 @@ async function start() {
 
   /* ---------- hand over ---------- */
   await breath();
-  build(window.innerWidth > 700 ? 7 : 4);
+  build(columns());
   measureField();
   await breath();
   // Let the graphics chip prepare its programs in the background, then draw everything once
@@ -882,7 +921,7 @@ async function start() {
   stage.classList.add("is-gl");
   board.attach({
     sync, wake, wave, enter, scatter,
-    loosen: () => { layout2(); wake(); },
+    loosen: () => { drawAction(); layout2(); wake(); },
     screen: (title, info) => {
       said = [title, info];
       if (S) drawScreen();
@@ -909,5 +948,5 @@ async function start() {
   });
 
   layout();
-  (document.fonts?.ready || Promise.resolve()).then(() => { drawScreen(); drawSheet(); draw(); });
+  (document.fonts?.ready || Promise.resolve()).then(() => { drawScreen(); drawAction(); drawSheet(); draw(); });
 }

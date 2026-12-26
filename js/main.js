@@ -92,6 +92,35 @@ const mailLink = document.querySelector('#contact a[href^="mailto:"]');
    ========================================================= */
 const projects = [
   {
+    slug: "rolled",
+    glow: "#FF6B57",
+    ink: "#B3301C", // the same colour, dark enough for text in light mode
+    tagline: "Camera roll recaps for iPhone, with AI on your own PC",
+    short: "Rolled",
+    title: "Rolled: Camera Roll Recaps",
+    desc: "An iPhone app that turns your camera roll into recaps of your week, month, half year and year.",
+    did: [
+      "Built the app with React Native and Expo",
+      "Connected it to a vision AI running on your own PC, so photos aren't uploaded to the internet",
+      "Wrote automated tests that run on GitHub Actions",
+    ],
+    lang: ["JavaScript", "React Native", "Expo", "Ollama"],
+    meta: [
+      ["Role", "App Developer"],
+      ["Date", "Dec 2026"],
+      ["Platform", "iPhone, through Expo Go"],
+      ["AI model", "Qwen3-VL, runs locally"],
+    ],
+    github: "https://github.com/clarencze/rolled-app",
+    show: "phone", // tall screenshots on a ring of phones; looks best with four images
+    images: [ // focus: the part shown when his monitor crops them wide (js/hero3d.js)
+      { src: "assets/img/rolled-home.webp", label: "Your rolls", focus: "50% 12%" },
+      { src: "assets/img/rolled-month.webp", label: "A month's recap", focus: "50% 45%" },
+      { src: "assets/img/rolled-race.webp", label: "The fullest month", focus: "50% 45%" },
+      { src: "assets/img/rolled-week.webp", label: "Picking a week", focus: "50% 60%" },
+    ],
+  },
+  {
     slug: "resisorter",
     glow: "#3DDC97",
     ink: "#0B7548", // the same colour, dark enough for text in light mode
@@ -256,8 +285,9 @@ const projectRows = projects.map((project, index) => {
   // A click shows the next image: photos go to the back of the stack, the laptop swaps its screen.
   // Only the "View screenshots" button opens the full-size viewer.
   const count = project.images.length;
-  const onLaptop = project.show !== "photo";
-  const shots = el("button", `spread-shots ${onLaptop ? "is-laptop" : "is-photo"}`);
+  const show = project.show || "laptop";
+  const onLaptop = show === "laptop";
+  const shots = el("button", `spread-shots is-${show}`);
   shots.type = "button";
   let front = 0; // index of the image on top
   let shotHolder = shots;
@@ -274,6 +304,10 @@ const projectRows = projects.map((project, index) => {
     laptop.append(el("span", "laptop-shadow"), deck, el("span", "laptop-front"), lid);
     shots.append(laptop);
   }
+  if (show === "phone") {
+    shotHolder = el("span", "phones");
+    shots.append(shotHolder);
+  }
   const cards = project.images.map((image, i) => {
     const card = el("span", "shot");
     const img = el("img");
@@ -289,7 +323,9 @@ const projectRows = projects.map((project, index) => {
   });
   const shotCount = el("span", "shot-count");
   shots.append(shotCount);
+  let turns = 0; // phones: how many places the ring has turned (keeps counting, so it always turns the same way)
   const arrange = () => {
+    if (show === "phone") cards.forEach((card, i) => card.style.setProperty("--a", `${((i - turns) * 360) / count}deg`));
     // data-pos: 0 = on top, 1 and 2 = fanned behind, 3+ = hidden until their turn
     cards.forEach((card, i) => { card.dataset.pos = Math.min(3, (i - front + count) % count); });
     const { label } = project.images[front];
@@ -302,9 +338,10 @@ const projectRows = projects.map((project, index) => {
     const leaving = cards[front];
     const from = getComputedStyle(leaving).transform;
     front = (front + 1) % count;
+    turns += 1;
     shots.classList.add("has-switched");
     arrange();
-    if (reducedMotion.matches || onLaptop) return; // the laptop's screen swap is all CSS
+    if (reducedMotion.matches || show !== "photo") return; // the laptop's and phones' swaps are all CSS
     // The top card slides out to the side, then tucks in behind (the others move up via CSS).
     cards.forEach((card) => card.getAnimations().forEach((a) => a instanceof CSSTransition || a.cancel()));
     // Phones have no room beside the stack, so it only slides part of the way.
@@ -420,6 +457,7 @@ let swapTimer;
 function showProject(index, instant = false) {
   const count = projectRows.length;
   index = (index + count) % count;
+  const from = index < activeProject ? -1 : 1; // the side the new project comes in from
   const previous = projectRows[activeProject];
   const target = projectRows[index];
   activeProject = index;
@@ -428,6 +466,9 @@ function showProject(index, instant = false) {
     tab.classList.toggle("is-active", i === index);
     tab.setAttribute("aria-current", i === index ? "true" : "false");
   });
+  // Phones: keep the open project's name in view when the row of names slides
+  const openTab = projectTabs[index];
+  tabsEl.scrollTo({ left: openTab.offsetLeft - tabsEl.offsetLeft - (tabsEl.clientWidth - openTab.offsetWidth) / 2, behavior: instant || reducedMotion.matches ? "instant" : "smooth" });
 
   washes.forEach((wash, i) => wash.classList.toggle("is-on", i === index));
 
@@ -441,7 +482,9 @@ function showProject(index, instant = false) {
     if (stageSeen) target.classList.add("is-in");
     return;
   }
-  // Old one swings out, then the new one swings in.
+  // The old one leaves one way, then the new one follows from the other side.
+  previous.style.setProperty("--from", -from);
+  target.style.setProperty("--from", from);
   previous.classList.remove("is-in");
   const bringIn = () => {
     previous.classList.remove("is-active");
