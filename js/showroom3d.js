@@ -62,8 +62,10 @@ async function start() {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.autoClear = false;
-  const sharp = Math.min(devicePixelRatio, html.classList.contains("lite") ? 1.25 : 1.75); // when nothing moves
-  let ratio = Math.min(sharp, html.classList.contains("lite") ? 1 : 1.5), used = 0;     // while something does
+  const lite = html.classList.contains("lite");
+  const sharp = Math.min(devicePixelRatio, lite ? 1.5 : 2);          // when nothing moves
+  const least = Math.min(sharp, 1);                                  // never under one pixel per pixel: that is what looks blurred
+  let ratio = Math.min(sharp, lite ? 1.25 : 1.5), used = 0;          // while something moves
   const scene = new THREE.Scene(), stage = new THREE.Group(), ground = new THREE.Group();
   scene.add(stage, ground);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
@@ -94,7 +96,7 @@ async function start() {
   const rbox = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 4, r);
   function painted(w, h, draw) {
     const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
   }
   function roundShape(w, h, r) {
     const s = new THREE.Shape(), x = w / 2, y = h / 2;
@@ -118,9 +120,10 @@ async function start() {
       uniforms: { a: { value: first || blank }, b: { value: first || blank }, slide: { value: 0 }, power: { value: 1 } },
       vertexShader: "varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
       fragmentShader: `uniform sampler2D a, b; uniform float slide, power; varying vec2 v;
-        void main() {
-          float x = v.x + slide;
-          vec3 c = x < 1. ? texture2D(a, vec2(x, v.y)).rgb : texture2D(b, vec2(x - 1., v.y)).rgb;
+        vec3 at(vec2 p) { p.x += slide; return p.x < 1. ? texture2D(a, p, -1.2).rgb : texture2D(b, p - vec2(1., 0.), -1.2).rgb; }
+        void main() { // four sharper samples inside each pixel: small text stays readable at an angle
+          vec2 dx = dFdx(v), dy = dFdy(v);
+          vec3 c = (at(v + dx * .125 + dy * .375) + at(v - dx * .125 - dy * .375) + at(v + dx * .375 - dy * .125) + at(v - dx * .375 + dy * .125)) * .25;
           c = c * power + .012 * smoothstep(.1, 1., v.y);
           gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>
@@ -136,8 +139,9 @@ async function start() {
   const browserShot = (image, title) => once(image.src, () => paintBrowser(image, title));
   const plainShot = (image, w, h) => once(image.src, () => paintPlain(image, w, h));
   async function paintBrowser(image, title) {
-    const i = await picture(image.src), W = 1280, H = 800, h = Math.round(W * i.naturalHeight / i.naturalWidth), top = H - h, bar = 26;
-    return painted(W, H, (g) => {
+    const i = await picture(image.src), W = 1280, H = 800, h = Math.round(W * i.naturalHeight / i.naturalWidth), top = H - h, bar = 26, k = lite ? 1.25 : 1.5; // drawn in 1280 x 800 units, k times larger
+    return painted(W * k, H * k, (g) => {
+      g.scale(k, k); g.imageSmoothingQuality = "high";
       g.fillStyle = "#1b1c22"; g.fillRect(0, 0, W, bar);
       g.fillStyle = "#e9e9ee"; g.font = "600 13px Inter, system-ui, sans-serif"; g.textBaseline = "middle";
       g.fillText("Safari", 22, bar / 2 + 1); g.font = "500 13px Inter, system-ui, sans-serif";
@@ -209,7 +213,7 @@ async function start() {
     const s = swapper(glass);
     return {
       pitch: 0.12, yaw: -0.24, lift: 1.28, foot: [2.3, 1.7],
-      load: (k) => plainShot(p.images[k], 1280, 720).then((m) => s.fill(k, m)), show: s.show,
+      load: (k) => plainShot(p.images[k], 1920, 1080).then((m) => s.fill(k, m)), show: s.show,
       tick(dt, open) { glass.userData.power = open; return s.tick(dt); },
     };
   }
@@ -350,6 +354,8 @@ async function start() {
     stands.push({ s, turn, d, mats, base, halo, pool, beam, on: 0, open: reduce ? 1 : 0, spin: 0, v: 0 });
     await breath();
   }
+  stage.traverse((o) => { if (o.material?.isMeshBasicMaterial && !o.material.toneMapped) o.layers.set(1); });
+  camera.layers.enable(1);
   // The floor mirrors the stands: they are drawn upside down first, then this pass fades that picture.
   const fade = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: { keep: { value: 0.2 } }, vertexShader: "void main() { gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "uniform float keep; void main() { gl_FragColor = vec4(0., 0., 0., keep); }",
@@ -393,7 +399,7 @@ async function start() {
     if (!W) return;
     if (used !== at_) { used = at_; renderer.setPixelRatio(at_); renderer.setSize(W, H, false); }
     renderer.clear();
-    stage.scale.y = -1; ground.visible = false; renderer.render(scene, camera);
+    stage.scale.y = -1; ground.visible = false; camera.layers.disable(1); renderer.render(scene, camera); camera.layers.enable(1); // the floor mirrors the things, not the light in the air
     renderer.render(fadeScene, camera);
     renderer.clearDepth(); stage.scale.y = 1; ground.visible = true; renderer.render(scene, camera);
   }
@@ -426,7 +432,7 @@ async function start() {
     raf = 0;
     if (!onScreen) return;
     const gap = now - last, dt = Math.min(0.05, gap / 1000 || 0.016); last = now;
-    if (gap < 100) { frames++; spent += gap; if (frames === 60) { if (spent / 60 > 22) ratio = Math.max(0.8, ratio * 0.88); frames = spent = 0; } }
+    if (gap < 100) { frames++; spent += gap; if (frames === 60) { if (spent / 60 > 22) ratio = Math.max(least, ratio * 0.88); frames = spent = 0; } }
     const busy = step(dt) || drag;
     draw(busy ? ratio : sharp); // at rest: one last, sharper picture
     if (busy) raf = requestAnimationFrame(frame);
